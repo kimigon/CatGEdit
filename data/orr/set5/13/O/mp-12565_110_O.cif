@@ -1,0 +1,47 @@
+data_image0
+_chemical_formula_structural       Au8Mn2Au8Mn2O
+_chemical_formula_sum              "Au16 Mn4 O1"
+_cell_length_a       10.073892888781332
+_cell_length_b       9.255670581531055
+_cell_length_c       37.02268232612422
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    156.7480743225251
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Au  Au1       1.0  7.776571789334064e-17  0.9032840000000001  0.3879999175  1.0000  subsurface
+  Au  Au2       1.0  3.645926231157162e-17  0.40328400000000014  0.5129999175  1.0000  subsurface
+  Au  Au3       1.0  1.3371215731213138e-16  0.6980003300000001  0.538321  1.0000  subsurface
+  Au  Au4       1.0  2.2115852150977904e-17  0.19800033000000003  0.413321  1.0000  subsurface
+  Au  Au5       1.0  5.095071949731686e-17  0.3019996700000001  0.586679  1.0000  surface
+  Au  Au6       1.0  0.0  0.80199967  0.461679  1.0000  subsurface
+  Au  Au7       1.0  0.0  0.09671600000000004  0.4870000825  1.0000  subsurface
+  Au  Au8       1.0  1.096738809850179e-16  0.5967160000000001  0.6120000825  1.0000  surface
+  Mn  Mn1       1.0  0.0  0.5  0.43750000000000006  1.0000  subsurface
+  Mn  Mn2       1.0  0.0  0.0  0.5625  1.0000  surface
+  Au  Au9       1.0  0.5000000000000001  0.9032840000000001  0.3879999175  1.0000  subsurface
+  Au  Au10      1.0  0.5  0.40328400000000014  0.5129999175  1.0000  subsurface
+  Au  Au11      1.0  0.5000000000000002  0.6980003300000001  0.538321  1.0000  subsurface
+  Au  Au12      1.0  0.5  0.19800033000000003  0.413321  1.0000  subsurface
+  Au  Au13      1.0  0.5000000000000001  0.3019996700000001  0.586679  1.0000  surface
+  Au  Au14      1.0  0.5  0.80199967  0.461679  1.0000  subsurface
+  Au  Au15      1.0  0.5  0.09671600000000004  0.4870000825  1.0000  subsurface
+  Au  Au16      1.0  0.5000000000000001  0.5967160000000001  0.6120000825  1.0000  surface
+  Mn  Mn3       1.0  0.5  0.5  0.43750000000000006  1.0000  subsurface
+  Mn  Mn4       1.0  0.5  0.0  0.5625  1.0000  surface
+  O   O1        1.0  0.9999999999999999  0.9999999999999998  0.6205725075795737  1.0000  adsorbate

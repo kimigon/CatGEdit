@@ -1,0 +1,11 @@
+{
+ "mp-30352_111_O": {
+  "n_slab": 12,
+  "n_vac": 22,
+  "layers_mode": "fallback",
+  "source_traj": "mp-30352_111_O.traj",
+  "config_idx": 7,
+  "step3_adsorption_energy": 1.3846084026353935,
+  "n_atoms": 73
+ }
+}

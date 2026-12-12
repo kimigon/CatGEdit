@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "model": "uma-s-1p1",
+    "task": "oc20",
+    "fmax": 0.05,
+    "max_steps": 500,
+    "fix_bulk": false,
+    "gas_ref_energies": {
+      "H": -3.484833692843736,
+      "O": -7.1856163093873695,
+      "C": -7.232295011278457,
+      "N": -8.090792026653752
+    },
+    "gas_molecule_energies": {
+      "H2": -6.969667385687472,
+      "H2O": -14.155283695074841,
+      "CO": -14.417911320665826,
+      "N2": -16.181584053307503
+    },
+    "timestamp": "2026-10-12T01:40:48.505754"
+  },
+  "results": [
+    {
+      "cif_file": "Ni111_C_bridge.cif",
+      "adsorbate_formula": "C",
+      "e_adslab": -261.71878054266244,
+      "e_slab": -253.6638724709096,
+      "e_adsorbate_ref": -7.232295011278457,
+      "e_ads": -0.8226130604743771,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 34,
+      "steps_slab": 8,
+      "n_atoms_total": 55,
+      "n_atoms_slab": 54,
+      "n_atoms_adsorbate": 1,
+      "error": null
+    },
+    {
+      "cif_file": "Ni111_C_fcc.cif",
+      "adsorbate_formula": "C",
+      "e_adslab": -261.6728039038685,
+      "e_slab": -253.66503690724994,
+      "e_adsorbate_ref": -7.232295011278457,
+      "e_ads": -0.7754719853400998,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 14,
+      "steps_slab": 8,
+      "n_atoms_total": 55,
+      "n_atoms_slab": 54,
+      "n_atoms_adsorbate": 1,
+      "error": null
+    },
+    {
+      "cif_file": "Ni111_C_hcp.cif",
+      "adsorbate_formula": "C",
+      "e_adslab": -261.7216253531483,
+      "e_slab": -253.6647260094228,
+      "e_adsorbate_ref": -7.232295011278457,
+      "e_ads": -0.8246043324470334,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 14,
+      "steps_slab": 7,
+      "n_atoms_total": 55,
+      "n_atoms_slab": 54,
+      "n_atoms_adsorbate": 1,
+      "error": null
+    },
+    {
+      "cif_file": "Ni111_C_top.cif",
+      "adsorbate_formula": "C",
+      "e_adslab": -259.3123417151478,
+      "e_slab": -253.6658427620473,
+      "e_adsorbate_ref": -7.232295011278457,
+      "e_ads": 1.5857960581779666,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 8,
+      "steps_slab": 5,
+      "n_atoms_total": 55,
+      "n_atoms_slab": 54,
+      "n_atoms_adsorbate": 1,
+      "error": null
+    }
+  ]
+}

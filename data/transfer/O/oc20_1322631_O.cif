@@ -1,0 +1,33 @@
+data_image0
+_chemical_formula_structural       Rb6O
+_chemical_formula_sum              "Rb6 O1"
+_cell_length_a       8.282031586419885
+_cell_length_b       8.28203186219722
+_cell_length_c       30.430134000125594
+_cell_angle_alpha    89.99999977425654
+_cell_angle_beta     90.00000106445631
+_cell_angle_gamma    60.00000147784014
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Rb  Rb1       1.0  0.8333315523884702  0.8333404828582668  0.0851007174979913  1.0000  subsurface
+  Rb  Rb2       1.0  0.1666691379474654  0.1666631211986212  0.1350837373780415  1.0000  subsurface
+  Rb  Rb3       1.0  0.8332978242926391  0.8333231159869565  0.23835565241617854  1.0000  surface
+  Rb  Rb4       1.0  0.5000117555852991  0.5000024458177266  0.19627255041863573  1.0000  subsurface
+  Rb  Rb5       1.0  0.16653416322796316  0.16661617541659698  0.3215347827741448  1.0000  surface
+  Rb  Rb6       1.0  0.49999999894600006  0.5000003485915061  0.02965151064655466  1.0000  subsurface
+  O   O1        1.0  0.833689661115494  0.8334587974873726  0.3177633409297801  1.0000  adsorbate

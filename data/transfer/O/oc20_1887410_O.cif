@@ -1,0 +1,35 @@
+data_image0
+_chemical_formula_structural       Rb8O
+_chemical_formula_sum              "Rb8 O1"
+_cell_length_a       9.339638710021982
+_cell_length_b       9.33963871002199
+_cell_length_c       37.35855484008789
+_cell_angle_alpha    90.00000250447812
+_cell_angle_beta     90.00000250447812
+_cell_angle_gamma    89.99999749552178
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Rb  Rb1       1.0  0.12500467666916404  0.6249938066033762  0.045882215558899334  1.0000  subsurface
+  Rb  Rb2       1.0  0.3830207161893918  0.6180086024584058  0.17625390792861587  1.0000  subsurface
+  Rb  Rb3       1.0  0.8669169161946957  0.6319901837278196  0.1762577213990148  1.0000  subsurface
+  Rb  Rb4       1.0  0.6235005564763659  0.37608962482573693  0.031100385655340967  1.0000  subsurface
+  Rb  Rb5       1.0  0.12452199720300997  0.12500615948997146  0.20500003746279083  1.0000  surface
+  Rb  Rb6       1.0  0.12497909952193234  0.12500261064200757  0.07654179039922056  1.0000  subsurface
+  Rb  Rb7       1.0  0.6249600773388616  0.12499684037179945  0.13822869532974913  1.0000  subsurface
+  Rb  Rb8       1.0  0.6265174368485367  0.8739140785064973  0.031101048936461283  1.0000  subsurface
+  O   O1        1.0  0.62558043419959  0.12499785462377593  0.20337729355623774  1.0000  adsorbate

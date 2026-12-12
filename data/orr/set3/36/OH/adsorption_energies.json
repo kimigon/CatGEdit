@@ -1,0 +1,77 @@
+{
+  "metadata": {
+    "model": "uma-s-1p1",
+    "task": "oc20",
+    "fmax": 0.05,
+    "max_steps": 500,
+    "gas_ref_energies": {
+      "H": -3.4848336679189984,
+      "O": -7.185616313185687,
+      "C": -7.23229555619676,
+      "N": -8.090792068384697
+    },
+    "gas_molecule_energies": {
+      "H2": -6.969667335837997,
+      "H2O": -14.155283649023684,
+      "CO": -14.417911869382447,
+      "N2": -16.181584136769395
+    },
+    "timestamp": "2026-11-20T23:15:43.436900"
+  },
+  "results": [
+    {
+      "cif_file": "mp-1187077_100_OH.cif",
+      "adsorbate_formula": "HO",
+      "e_adslab": -385.86143442554953,
+      "e_slab": -375.8683116388642,
+      "e_adsorbate_ref": -10.670449981104685,
+      "e_ads": 0.677327194419366,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 44,
+      "steps_slab": 6,
+      "n_atoms_total": 66,
+      "n_atoms_slab": 64,
+      "n_atoms_adsorbate": 2,
+      "error": null,
+      "n_slab": 8,
+      "n_vac": 22
+    },
+    {
+      "cif_file": "mp-1188303_001_OH.cif",
+      "adsorbate_formula": "HO",
+      "e_adslab": -700.2903284555322,
+      "e_slab": -689.8267250600614,
+      "e_adsorbate_ref": -10.670449981104685,
+      "e_ads": 0.20684658563395786,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 52,
+      "steps_slab": 9,
+      "n_atoms_total": 162,
+      "n_atoms_slab": 160,
+      "n_atoms_adsorbate": 2,
+      "error": null,
+      "n_slab": 12,
+      "n_vac": 13
+    },
+    {
+      "cif_file": "mp-636334_100_OH.cif",
+      "adsorbate_formula": "HO",
+      "e_adslab": -280.2334059135912,
+      "e_slab": -269.77689967571456,
+      "e_adsorbate_ref": -10.670449981104685,
+      "e_ads": 0.21394374322806087,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 70,
+      "steps_slab": 14,
+      "n_atoms_total": 50,
+      "n_atoms_slab": 48,
+      "n_atoms_adsorbate": 2,
+      "error": null,
+      "n_slab": 4,
+      "n_vac": 10
+    }
+  ]
+}

@@ -1,0 +1,3028 @@
+diff -ruN a/configs/default.yaml b/configs/default.yaml
+--- a/configs/default.yaml	2026-04-16 14:37:48.000000000 +0900
++++ b/configs/default.yaml	2026-12-12 00:47:12.481259517 +0900
+@@ -27,5 +27,4 @@
+   - data: default
+   - logging: default
+   - model: default
+-  - optim: default
+   - train: default
+diff -ruN a/configs/logging/default.yaml b/configs/logging/default.yaml
+--- a/configs/logging/default.yaml	2026-04-16 14:37:48.000000000 +0900
++++ b/configs/logging/default.yaml	2026-12-12 00:47:12.488631067 +0900
+@@ -10,6 +10,7 @@
+ 
+ # Weights & Biases configuration
+ wandb:
++  enabled: false
+   project: "CatFlow"
+   name: ${expname}
+   mode: "online" # "online", "offline", "disabled"
+diff -ruN a/configs/model/default.yaml b/configs/model/default.yaml
+--- a/configs/model/default.yaml	2026-04-16 14:37:48.000000000 +0900
++++ b/configs/model/default.yaml	2026-12-12 00:47:12.491785346 +0900
+@@ -18,7 +18,11 @@
+   attention_impl: "pytorch" # "pytorch", "xformers", "manual"
+   activation_checkpointing: false
+   dng: true  # pass to flow model
+-  use_energy_cond: true  # energy conditioning for ads_energy
++  use_energy_cond: true  # adsorption-energy conditioning
++  # Energy is standardized ((E - mean) / std) and sinusoidally embedded.
++  # mean/std = fine-tune train-set label statistics (stored as ckpt buffers).
++  energy_mean: 0.0
++  energy_std: 1.0
+ 
+ # Prior sampler arguments
+ prior_sampler_args:
+@@ -57,6 +61,8 @@
+   num_sampling_steps: 50
+   coordinate_augmentation: false
+   synchronize_timesteps: false
++  cfg_dropout_prob: 0.15
++  guidance_scale: 1.5
+   compile_model: false
+ 
+ # Training arguments
+@@ -72,6 +78,11 @@
+   supercell_matrix_loss_weight: 1.0  # supercell matrix loss weight
+   supercell_matrix_cosine_reg_weight: 0.0  # cosine regularization weight for integer supercell matrix
+   scaling_factor_loss_weight: 1.0  # scaling factor loss weight
++  prim_slab_neighbor_distance_loss_weight: 0.1
++  prim_slab_neighbor_cutoff: 4.0
++  prim_slab_neighbor_loss_type: "huber"
++  prim_slab_repulsion_loss_weight: 0.02
++  prim_slab_repulsion_min_dist: 0.7
+   prim_slab_element_loss_weight: 5.0  # Used when dng=True
+   lr: 1e-4
+   weight_decay: 0.0
+diff -ruN a/configs/train/default.yaml b/configs/train/default.yaml
+--- a/configs/train/default.yaml	2026-04-16 14:37:48.000000000 +0900
++++ b/configs/train/default.yaml	2026-12-12 00:47:12.494635662 +0900
+@@ -7,6 +7,16 @@
+ # Run test after training
+ run_test: true
+ 
++# Checkpoint loading
++# auto_resume=true keeps the previous behavior: if ckpts/${expname} already has
++# checkpoints, Lightning resumes training with optimizer/scheduler state.
++auto_resume: true
++
++# Optional weight-only warm start. This loads only model parameters before
++# trainer.fit(), so optimizer/scheduler state starts from the current config.
++init_from_checkpoint: null
++init_strict: true
++
+ # PyTorch Lightning Trainer arguments
+ pl_trainer:
+   fast_dev_run: false
+@@ -42,4 +52,5 @@
+   save_top_k: 3
+   verbose: true
+   save_last: true
+-  save_every_n_epochs: 5
++  save_every_n_epochs: 5   # save a trajectory checkpoint every N epochs
++  keep_last_n: null        # null = unlimited (preserve full trajectory); set an int to cap
+diff -ruN a/scripts/data_processing/extract_metadata.py b/scripts/data_processing/extract_metadata.py
+--- a/scripts/data_processing/extract_metadata.py	2026-04-16 14:37:48.000000000 +0900
++++ b/scripts/data_processing/extract_metadata.py	2026-12-12 00:47:12.501198417 +0900
+@@ -1,3 +1,4 @@
++"""OC20 LMDB -> metadata CSV (step 1 of upstream CatFlow preprocessing; see training/preprocess.sh)."""
+ from __future__ import annotations
+ 
+ import argparse
+diff -ruN a/scripts/data_processing/processing.py b/scripts/data_processing/processing.py
+--- a/scripts/data_processing/processing.py	2026-04-16 14:37:48.000000000 +0900
++++ b/scripts/data_processing/processing.py	2026-12-12 00:47:12.504281599 +0900
+@@ -1,3 +1,4 @@
++"""Metadata CSV -> CatFlow dataset.lmdb (step 2 of upstream CatFlow preprocessing; see training/preprocess.sh)."""
+ import pandas as pd
+ import numpy as np
+ import ast
+diff -ruN a/scripts/sampling/assemble.py b/scripts/sampling/assemble.py
+--- a/scripts/sampling/assemble.py	2026-04-16 14:37:48.000000000 +0900
++++ b/scripts/sampling/assemble.py	2026-12-12 00:47:12.507724456 +0900
+@@ -19,7 +19,10 @@
+ 
+ from typing import Dict, Any, List, Optional, Union, Tuple
+ import numpy as np
+-import torch
++try:
++    import torch
++except ModuleNotFoundError:      # torch-free envs: numpy-only CPU preprocessing
++    torch = None
+ from ase import Atoms
+ from pymatgen.core import Structure, Lattice
+ from pymatgen.core.periodic_table import DummySpecie, Element
+@@ -107,10 +110,11 @@
+     ads_atom_types: np.ndarray,
+     prim_slab_atom_mask: Optional[np.ndarray] = None,
+     ads_atom_mask: Optional[np.ndarray] = None,
++    strict: bool = False,
+ ) -> Atoms:
+     """
+     Reconstruct a single catalyst system structure using model prediction output.
+-    
++
+     Args:
+         generated_prim_slab_coords: (N, 3) cartesian coordinates of primitive slab
+         generated_ads_coords: (A, 3) cartesian coordinates of adsorbate
+@@ -121,23 +125,36 @@
+         ads_atom_types: (A,) atomic numbers of adsorbate
+         prim_slab_atom_mask: (N,) optional, valid atom mask (True = valid)
+         ads_atom_mask: (A,) optional, valid atom mask (True = valid)
+-    
++        strict: if True, reject degenerate output instead of silently coercing it
++            (residual MASK tokens Z=0, |round error| in the supercell matrix > 0.3,
++            det == 0, or det < 0 mirror images). Default False preserves the legacy
++            behavior used by the training-time validation path.
++
+     Returns:
+         Reconstructed ASE Atoms object of catalyst system
+     """
+ 
+     # Create AseAtomsAdaptor
+     adaptor = AseAtomsAdaptor()
+-    
++
+     # Apply mask to select only valid atoms
+     if prim_slab_atom_mask is not None:
+         mask = prim_slab_atom_mask.astype(bool)
+         prim_slab_coords = generated_prim_slab_coords[mask]
+-        prim_slab_types = [DummySpecie("X") if z == 0 else Element.from_Z(z) for z in prim_slab_atom_types[mask]]
++        prim_slab_z = prim_slab_atom_types[mask]
+     else:
+         prim_slab_coords = generated_prim_slab_coords
+-        prim_slab_types = [DummySpecie("X") if z == 0 else Element.from_Z(z) for z in prim_slab_atom_types]
+-    
++        prim_slab_z = prim_slab_atom_types
++
++    if strict and np.any(np.asarray(prim_slab_z) == 0):
++        # Residual MASK tokens (Z=0). The legacy path turns these into
++        # DummySpecie("X"), which is validated but then dropped on CIF write
++        # (validated structure != saved structure). Reject instead.
++        raise ValueError(
++            f"{int(np.sum(np.asarray(prim_slab_z) == 0))} residual MASK atoms (Z=0) in generated slab"
++        )
++    prim_slab_types = [DummySpecie("X") if z == 0 else Element.from_Z(z) for z in prim_slab_z]
++
+     if ads_atom_mask is not None:
+         ads_mask = ads_atom_mask.astype(bool)
+         ads_coords = generated_ads_coords[ads_mask]
+@@ -145,22 +162,29 @@
+     else:
+         ads_coords = generated_ads_coords
+         ads_types = ads_atom_types
+-    
++
+     # Create Lattice object from lattice parameters
+     # generated_lattice: (a, b, c, alpha, beta, gamma)
+     a, b, c, alpha, beta, gamma = generated_lattice
+-    
++
+     prim_slab_struct = Structure(
+         lattice=Lattice.from_parameters(a, b, c, alpha, beta, gamma),
+         species=prim_slab_types,
+         coords=prim_slab_coords,
+         coords_are_cartesian=True
+     )
+-    
+-    if generated_supercell_matrix.shape == (9,):
+-        supercell_matrix = np.round(generated_supercell_matrix.reshape(3, 3)).astype(int)
+-    else:
+-        supercell_matrix = np.round(generated_supercell_matrix).astype(int)
++
++    raw_supercell_matrix = generated_supercell_matrix.reshape(3, 3)
++    supercell_matrix = np.round(raw_supercell_matrix).astype(int)
++    if strict:
++        round_err = float(np.max(np.abs(raw_supercell_matrix - supercell_matrix)))
++        if round_err > 0.3:
++            raise ValueError(f"supercell matrix far from integer (max |round err|={round_err:.3f})")
++        det = int(round(np.linalg.det(supercell_matrix)))
++        if det == 0:
++            raise ValueError("singular supercell matrix (det == 0)")
++        if det < 0:
++            raise ValueError(f"mirror-image supercell matrix (det == {det} < 0)")
+ 
+     # Create supercell
+     supercell_slab_struct = prim_slab_struct.copy()
+@@ -219,7 +243,7 @@
+     
+     # Convert tensors to numpy
+     def to_numpy(x):
+-        if isinstance(x, torch.Tensor):
++        if torch is not None and isinstance(x, torch.Tensor):
+             return x.cpu().numpy()
+         return x
+     
+diff -ruN a/scripts/sampling/save_samples.py b/scripts/sampling/save_samples.py
+--- a/scripts/sampling/save_samples.py	2026-04-16 14:37:48.000000000 +0900
++++ b/scripts/sampling/save_samples.py	2026-12-12 00:47:12.511402766 +0900
+@@ -3,22 +3,22 @@
+ (Modified to also save distance/height invalid samples, but exclude assembly failures)
+ 
+ Usage (single GPU or DataParallel):
+-    python scripts/save_valid_samples.py \
++    python scripts/sampling/save_samples.py \
+         --checkpoint path/to/checkpoint.ckpt \
+         --val_lmdb_path path/to/val/dataset.lmdb \
+         --num_samples 1 \
+         --sampling_steps 100 \
+         --batch_size 4 \
+-        --output_dir unrelaxed_samples/structure_prediction
++        --output_dir generated/structure_prediction
+ 
+ Usage (DDP with torchrun):
+-    torchrun --nproc_per_node=4 scripts/save_valid_samples.py \
++    torchrun --nproc_per_node=4 scripts/sampling/save_samples.py \
+         --checkpoint path/to/checkpoint.ckpt \
+         --val_lmdb_path path/to/val/dataset.lmdb \
+         --num_samples 1 \
+         --sampling_steps 100 \
+         --batch_size 4 \
+-        --output_dir unrelaxed_samples/structure_prediction \
++        --output_dir generated/structure_prediction \
+         --use_ddp
+ """
+ 
+@@ -38,6 +38,7 @@
+ from tqdm import tqdm
+ from ase.io import write as ase_write
+ 
++from catgedit.cif_utils import write_cif_with_tags
+ from src.module.effcat_module import EffCatModule
+ from src.data.datamodule import LMDBDataModule
+ from scripts.sampling.assemble import assemble
+@@ -62,6 +63,28 @@
+ torch.load = _patched_torch_load
+ 
+ 
++class NumpyEncoder(json.JSONEncoder):
++    def default(self, obj):
++        if isinstance(obj, np.integer):
++            return int(obj)
++        if isinstance(obj, np.floating):
++            return float(obj)
++        if isinstance(obj, np.ndarray):
++            return obj.tolist()
++        return super(NumpyEncoder, self).default(obj)
++
++
++def unwrap_model(model):
++    """Return the bare module under DataParallel/DistributedDataParallel.
++
++    Neither wrapper forwards arbitrary attribute access (e.g. .dng), and for
++    inference there is no reason to go through the wrapper's forward either.
++    """
++    if isinstance(model, (torch.nn.DataParallel, torch.nn.parallel.DistributedDataParallel)):
++        return model.module
++    return model
++
++
+ def load_model(checkpoint_path: str, device: str = "cuda", use_ddp: bool = False, local_rank: int = 0) -> EffCatModule:
+     """
+     Load model from checkpoint.
+@@ -113,13 +136,12 @@
+ ):
+     """
+     Load validation dataloader.
+-    
++
+     Args:
+         val_lmdb_path: Path to validation LMDB file
+         batch_size: Batch size
+         num_workers: Number of data loading workers
+         preload_to_ram: Whether to preload to RAM
+-    
+     Returns:
+         DataLoader object
+     """
+@@ -170,6 +192,8 @@
+     sampler: Optional[Any] = None,
+     save_trajectory: bool = False,
+     save_invalid: bool = False,
++    target_energy: Optional[float] = None,
++    guidance_scale: Optional[float] = None,
+ ) -> Dict[str, Any]:
+     """
+     Generate samples using model forward, check structural validity, and save valid ones.
+@@ -203,11 +227,14 @@
+         'vol_invalid': output_path / 'vol_invalid',
+         'dist_invalid': output_path / 'dist_invalid',
+         'height_invalid': output_path / 'height_invalid',
++        'far_invalid': output_path / 'far_invalid',
++        'connectivity_invalid': output_path / 'connectivity_invalid',
++        'slab_thickness_invalid': output_path / 'slab_thickness_invalid',
+         'assemble_failed': output_path / 'assemble_failed',
+     }
+     
+     # Always create directories for failure types we want to capture by default
+-    always_save_types = ['dist_invalid', 'height_invalid']
++    always_save_types = ['dist_invalid', 'height_invalid', 'far_invalid', 'connectivity_invalid', 'slab_thickness_invalid']
+     
+     for key, path in invalid_dirs.items():
+         if save_invalid or key in always_save_types:
+@@ -262,6 +289,9 @@
+         'vol_failed': 0,
+         'dist_failed': 0,
+         'height_failed': 0,
++        'far_failed': 0,
++        'connectivity_failed': 0,
++        'slab_thickness_failed': 0,
+         'assemble_failed': 0,
+     }
+     
+@@ -271,6 +301,10 @@
+         print(f"  - num_samples: {num_samples}")
+         print(f"  - sampling_steps: {sampling_steps}")
+         print(f"  - batch_size: {dataloader.batch_size}")
++        if target_energy is not None:
++            print(f"  - target_energy: {target_energy}")
++        if guidance_scale is not None:
++            print(f"  - guidance_scale: {guidance_scale}")
+         if world_size > 1:
+             print(f"  - Using {world_size} GPUs (rank {rank})")
+     
+@@ -306,52 +340,62 @@
+                 batch = {k: v.cuda(local_rank) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
+             else:
+                 batch = {k: v.cuda() if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
++
++        if target_energy is not None:
++            batch_size_for_energy = batch["ref_prim_slab_element"].shape[0]
++            energy_device = batch["ref_prim_slab_element"].device
++            batch["ref_energy"] = torch.full(
++                (batch_size_for_energy,),
++                float(target_energy),
++                dtype=torch.float,
++                device=energy_device,
++            )
++            batch["ref_energy_mask"] = torch.ones(
++                (batch_size_for_energy,),
++                dtype=torch.bool,
++                device=energy_device,
++            )
+         
+         try:
+-            # Generate samples using forward (like validation_step)
++            # Generate samples using forward (like validation_step).
++            # Inference goes through the bare module: DP/DDP wrappers add
++            # nothing here and DDP does not even forward attribute access.
++            core_model = unwrap_model(model)
+             with torch.no_grad():
+-                if isinstance(model, torch.nn.DataParallel):
+-                    out = model.module(
+-                        batch,
+-                        num_sampling_steps=sampling_steps,
+-                        center_during_sampling=False,
+-                        multiplicity_flow_sample=num_samples,
+-                        return_trajectory=save_trajectory,
+-                    )
+-                else:
+-                    out = model(
+-                        batch,
+-                        num_sampling_steps=sampling_steps,
+-                        center_during_sampling=False,
+-                        multiplicity_flow_sample=num_samples,
+-                        return_trajectory=save_trajectory,
+-                    )
+-            
++                out = core_model(
++                    batch,
++                    num_sampling_steps=sampling_steps,
++                    center_during_sampling=False,
++                    multiplicity_flow_sample=num_samples,
++                    return_trajectory=save_trajectory,
++                    guidance_scale=guidance_scale,
++                )
++
+             # Convert to numpy
+             def to_numpy(x):
+                 if isinstance(x, torch.Tensor):
+                     return x.cpu().numpy()
+                 return x
+-            
++
+             sampled_prim_slab_coords = to_numpy(out["sampled_prim_slab_coords"])  # (B*M, N, 3)
+             sampled_ads_coords = to_numpy(out["sampled_ads_coords"])  # (B*M, A, 3)
+             sampled_lattices = to_numpy(out["sampled_lattice"])  # (B*M, 6)
+             sampled_supercell_matrices = to_numpy(out["sampled_supercell_matrix"])  # (B*M, 3, 3)
+             sampled_scaling_factors = to_numpy(out["sampled_scaling_factor"])  # (B*M,)
+-            
+-            if isinstance(model, torch.nn.DataParallel):
+-                model_dng = model.module.dng
+-            else:
+-                model_dng = model.dng
+-            
++
++            model_dng = core_model.dng
++
+             if model_dng and "sampled_prim_slab_element" in out:
+                 prim_slab_atom_types = to_numpy(out["sampled_prim_slab_element"])  # (B*M, N)
+             else:
+                 prim_slab_atom_types = to_numpy(batch["ref_prim_slab_element"])  # (B, N)
+-            
++
+             ads_atom_types = to_numpy(batch["ref_ads_element"])  # (B, A)
+-            prim_slab_atom_mask = to_numpy(batch["prim_slab_atom_pad_mask"])  # (B, N)
+-            ads_atom_mask = to_numpy(batch["ads_atom_pad_mask"])  # (B, A)
++            # Masks must come from the sampling output: with dng the atom count
++            # is resampled inside forward and the input batch is no longer
++            # mutated. Shapes: dng -> (B*M, max_n); non-dng -> (B, N).
++            prim_slab_atom_mask = to_numpy(out.get("sampled_prim_slab_atom_mask", batch["prim_slab_atom_pad_mask"]))
++            ads_atom_mask = to_numpy(out.get("sampled_ads_atom_mask", batch["ads_atom_pad_mask"]))
+             
+             tags = batch.get("tags", None)
+             if tags is not None:
+@@ -374,10 +418,18 @@
+                     prim_slab_types = prim_slab_atom_types[sample_idx]
+                 else:
+                     prim_slab_types = prim_slab_atom_types[batch_item_idx]
+-                
++
+                 ads_types = ads_atom_types[batch_item_idx]
+-                prim_slab_mask = prim_slab_atom_mask[batch_item_idx]
+-                ads_mask = ads_atom_mask[batch_item_idx]
++                # Sampled masks are per-sample (B*M rows); batch-derived masks
++                # are per-item (B rows). Index accordingly — the old code used
++                # batch_item_idx on expanded arrays, pairing wrong masks with
++                # samples whenever dng and num_samples > 1.
++                prim_slab_mask = prim_slab_atom_mask[
++                    sample_idx if prim_slab_atom_mask.shape[0] == total_samples_in_batch else batch_item_idx
++                ]
++                ads_mask = ads_atom_mask[
++                    sample_idx if ads_atom_mask.shape[0] == total_samples_in_batch else batch_item_idx
++                ]
+                 
+                 try:
+                     assemble_failed = False
+@@ -385,6 +437,9 @@
+                     recon_slab = None
+                     
+                     try:
++                        # strict=True: degenerate output (residual MASK, singular
++                        # /mirror/non-integer supercell) is rejected here so the
++                        # saved CIF matches what was validated.
+                         recon_system, recon_slab = assemble(
+                             generated_prim_slab_coords=sample_prim_slab_coords,
+                             generated_ads_coords=sample_ads_coords,
+@@ -395,6 +450,7 @@
+                             ads_atom_types=ads_types,
+                             prim_slab_atom_mask=prim_slab_mask,
+                             ads_atom_mask=ads_mask,
++                            strict=True,
+                         )
+                     except Exception as e:
+                         assemble_failed = True
+@@ -444,6 +500,15 @@
+                             if not details.get('height_ok', True):
+                                 validity_stats['height_failed'] += 1
+                                 failed_checks.append('height_invalid')
++                            if not details.get('slab_max_nn_ok', True):
++                                validity_stats['far_failed'] += 1
++                                failed_checks.append('far_invalid')
++                            if not details.get('slab_connected_ok', True):
++                                validity_stats['connectivity_failed'] += 1
++                                failed_checks.append('connectivity_invalid')
++                            if not details.get('slab_thickness_ok', True):
++                                validity_stats['slab_thickness_failed'] += 1
++                                failed_checks.append('slab_thickness_invalid')
+                         
+                         # [MODIFIED] Saving logic for invalid samples
+                         if failed_checks:
+@@ -451,8 +516,8 @@
+                                 # Determine if we should save this specific invalid sample
+                                 should_save = False
+                                 
+-                                # Condition 1: Always save dist_invalid and height_invalid (User request)
+-                                if failed_check in ['dist_invalid', 'height_invalid']:
++                                # Condition 1: Always save geometry-invalid assembled structures for inspection.
++                                if failed_check in ['dist_invalid', 'height_invalid', 'far_invalid', 'connectivity_invalid', 'slab_thickness_invalid']:
+                                     should_save = True
+                                 # Condition 2: Save others if --save_invalid flag is on, BUT exclude assemble_failed
+                                 elif save_invalid:
+@@ -463,16 +528,16 @@
+                                     if num_samples > 1:
+                                         # Use indices to get the correct subdirectory object
+                                         if sample_invalid_dirs and failed_check in sample_invalid_dirs:
+-                                            invalid_traj_path = sample_invalid_dirs[failed_check][sample_in_item] / f"{original_dataset_idx}.traj"
++                                            invalid_traj_path = sample_invalid_dirs[failed_check][sample_in_item] / f"{original_dataset_idx}.cif"
+                                             invalid_pt_path = sample_invalid_dirs[failed_check][sample_in_item] / f"{original_dataset_idx}.pt"
+                                     else:
+-                                        invalid_traj_path = invalid_dirs[failed_check] / f"{original_dataset_idx}.traj"
++                                        invalid_traj_path = invalid_dirs[failed_check] / f"{original_dataset_idx}.cif"
+                                         invalid_pt_path = invalid_dirs[failed_check] / f"{original_dataset_idx}.pt"
+-                                    
++
+                                     try:
+-                                        # Save trajectory if system was assembled (not assemble_failed)
++                                        # Save assembled (geometry-invalid) structure as CIF for inspection.
+                                         if not details.get('assemble_failed', False) and recon_system is not None:
+-                                            ase_write(str(invalid_traj_path), recon_system, format="traj")
++                                            write_cif_with_tags(recon_system, invalid_traj_path)
+                                         
+                                         validity_details_clean = {
+                                             k: bool(v) if isinstance(v, (np.bool_, bool)) else v
+@@ -502,9 +567,9 @@
+                     
+                     if is_valid:
+                         if num_samples > 1:
+-                            traj_path = sample_dirs[sample_in_item] / f"{original_dataset_idx}.traj"
++                            traj_path = sample_dirs[sample_in_item] / f"{original_dataset_idx}.cif"
+                         else:
+-                            traj_path = output_path / f"{original_dataset_idx}.traj"
++                            traj_path = output_path / f"{original_dataset_idx}.cif"
+                         
+                         # Gather assemble components to save as a dictionary
+                         assemble_components = {
+@@ -570,8 +635,10 @@
+                                 except Exception:
+                                     continue
+                             
++                            # Final structure as CIF; full multi-frame path as sibling .traj.
++                            write_cif_with_tags(recon_system, traj_path)
+                             if trajectory_structures:
+-                                ase_write(str(traj_path), trajectory_structures, format="traj")
++                                ase_write(str(traj_path.with_suffix('.traj')), trajectory_structures, format="traj")
+                             
+                             sample_trajectory = {
+                                 "prim_slab_coord_trajectory": traj_prim_slab_coords_tensor[:, sample_idx, :, :].cpu(),
+@@ -594,8 +661,8 @@
+                             pt_path = traj_path.with_suffix('.pt')
+                             torch.save(sample_trajectory, pt_path)
+                         else:
+-                            ase_write(str(traj_path), recon_system, format="traj")
+-                            
++                            write_cif_with_tags(recon_system, traj_path)
++
+                             # # Save assemble components as .pt file
+                             # pt_path = traj_path.with_suffix('.pt')
+                             # torch.save(assemble_components, pt_path)
+@@ -617,24 +684,28 @@
+             if "out of memory" in str(e):
+                 print(f"\n[WARNING] Out of memory at batch {batch_idx}. Skipping.")
+                 torch.cuda.empty_cache()
+-                total_failed += current_batch_size * num_samples
++                skipped = current_batch_size * num_samples
++                total_failed += skipped
++                # Failed samples still count as processed, otherwise
++                # validity_rate's denominator drifts from the sample count.
++                total_processed += skipped
+                 continue
+             else:
+                 raise e
+-    
++
+     # Summary
+     validity_rate = total_valid / total_processed * 100 if total_processed > 0 else 0.0
+-    saved_rate = total_valid / total_processed * 100 if total_processed > 0 else 0.0
+-    
++
+     results = {
+         "total_processed": total_processed,
+         "total_valid": total_valid,
+         "total_invalid": total_invalid,
+         "total_failed": total_failed,
+         "validity_rate": validity_rate,
+-        "saved_rate": saved_rate,
+         "output_dir": str(output_path),
+         "rank": rank,
++        # One sample can fail several checks, so these counts may sum to more
++        # than total_invalid.
+         "validity_stats": validity_stats,
+     }
+     
+@@ -645,20 +716,23 @@
+         print(f"Total processed: {total_processed}")
+         print(f"\n[FINAL RESULTS]")
+         print(f"  - Saved samples (valid structures): {total_valid}")
+-        print(f"  - Saved sample rate: {saved_rate:.2f}% ({total_valid}/{total_processed})")
++        print(f"  - Structural validity rate: {validity_rate:.2f}% ({total_valid}/{total_processed})")
+         print(f"\n[BREAKDOWN]")
+         print(f"  - Valid structures saved: {total_valid}")
+         print(f"  - Invalid structures (not saved): {total_invalid}")
+-        print(f"  - Failed (assemble/error): {total_failed}")
+-        print(f"  - Structural validity rate: {validity_rate:.2f}%")
+-        
++        print(f"  - Failed (assemble/error/OOM): {total_failed}")
++
+         if total_invalid > 0:
+             print(f"\n[VALIDITY CHECK BREAKDOWN]")
+-            print(f"  Total invalid samples: {total_invalid}")
++            print(f"  Total invalid samples (unique): {total_invalid}")
++            print(f"  (one sample can fail several checks; percentages below may sum past 100%)")
+             # [MODIFIED] Update logging to reflect always saving dist/height
+             print(f"  - Volume check failed: {validity_stats['vol_failed']} ({validity_stats['vol_failed']/total_invalid*100:.2f}%)" + (" → saved" if save_invalid else ""))
+-            print(f"  - Distance check failed: {validity_stats['dist_failed']} ({validity_stats['dist_failed']/total_invalid*100:.2f}%) → saved to dist_invalid/ (.traj + .pt)")
+-            print(f"  - Height check failed: {validity_stats['height_failed']} ({validity_stats['height_failed']/total_invalid*100:.2f}%) → saved to height_invalid/ (.traj + .pt)")
++            print(f"  - Distance check failed: {validity_stats['dist_failed']} ({validity_stats['dist_failed']/total_invalid*100:.2f}%) → saved to dist_invalid/ (.cif + .pt)")
++            print(f"  - Height check failed: {validity_stats['height_failed']} ({validity_stats['height_failed']/total_invalid*100:.2f}%) → saved to height_invalid/ (.cif + .pt)")
++            print(f"  - Far-neighbor check failed: {validity_stats['far_failed']} ({validity_stats['far_failed']/total_invalid*100:.2f}%) → saved to far_invalid/ (.cif + .pt)")
++            print(f"  - Slab connectivity check failed: {validity_stats['connectivity_failed']} ({validity_stats['connectivity_failed']/total_invalid*100:.2f}%) → saved to connectivity_invalid/ (.cif + .pt)")
++            print(f"  - Slab thickness check failed: {validity_stats['slab_thickness_failed']} ({validity_stats['slab_thickness_failed']/total_invalid*100:.2f}%) → saved to slab_thickness_invalid/ (.cif + .pt)")
+             print(f"  - Assembly failed: {validity_stats['assemble_failed']} ({validity_stats['assemble_failed']/total_invalid*100:.2f}%) → not saved")
+         
+         print(f"\n[OUTPUT]")
+@@ -666,30 +740,19 @@
+         if world_size > 1:
+             print(f"  - Rank: {rank}/{world_size}")
+         print("=" * 50)
+-        
+-        # [NEW] Save stats.json here, ensuring it runs for both single-GPU/DP and DDP rank 0
+-        stats_file_path = output_path / "stats.json"
+-        
+-        class NumpyEncoder(json.JSONEncoder):
+-            def default(self, obj):
+-                if isinstance(obj, np.integer):
+-                    return int(obj)
+-                if isinstance(obj, np.floating):
+-                    return float(obj)
+-                if isinstance(obj, np.ndarray):
+-                    return obj.tolist()
+-                return super(NumpyEncoder, self).default(obj)
+-        
+-        try:
+-            with open(stats_file_path, 'w') as f:
+-                json.dump(results, f, indent=4, cls=NumpyEncoder)
+-            print(f"[INFO] Statistics saved to: {stats_file_path}")
+-        except Exception as e:
+-            print(f"[WARNING] Failed to save statistics json: {e}")
+-
+     else:
+-        print(f"\n[Rank {rank}] Saved {total_valid} valid samples out of {total_processed} processed ({saved_rate:.2f}%)")
+-    
++        print(f"\n[Rank {rank}] Saved {total_valid} valid samples out of {total_processed} processed ({validity_rate:.2f}%)")
++
++    # Single process: stats.json directly. DDP: per-rank shards here (every
++    # rank's share, not just rank 0's); main() merges them into stats.json.
++    stats_file_path = output_path / ("stats.json" if world_size == 1 else f"stats_rank{rank}.json")
++    try:
++        with open(stats_file_path, 'w') as f:
++            json.dump(results, f, indent=4, cls=NumpyEncoder)
++        print(f"[INFO] Statistics saved to: {stats_file_path}")
++    except Exception as e:
++        print(f"[WARNING] Failed to save statistics json: {e}")
++
+     return results
+ 
+ 
+@@ -712,7 +775,7 @@
+     parser.add_argument(
+         "--output_dir",
+         type=str,
+-        default="unrelaxed_samples/de_novo_generation",
++        default="generated/de_novo_generation",
+         help="Output directory to save traj files",
+     )
+     parser.add_argument(
+@@ -773,9 +836,21 @@
+         action="store_true",
+         help="If set, save invalid samples to subdirectories (vol_invalid/, dist_invalid/, etc.) as .traj and .pt files",
+     )
++    parser.add_argument(
++        "--target_energy",
++        type=float,
++        default=None,
++        help="Target adsorption energy for conditional generation (eV). If omitted, use batch ref_energy.",
++    )
++    parser.add_argument(
++        "--guidance_scale",
++        type=float,
++        default=None,
++        help="CFG guidance scale. If omitted, use the checkpoint/config default.",
++    )
+     
+     args = parser.parse_args()
+-    
++
+     use_ddp = args.use_ddp
+     rank = 0
+     world_size = 1
+@@ -794,16 +869,11 @@
+             use_ddp = False
+     
+     model = load_model(args.checkpoint, device=args.device, use_ddp=use_ddp, local_rank=local_rank)
+-    
+-    if use_ddp and world_size > 1:
+-        model = torch.nn.parallel.DistributedDataParallel(
+-            model,
+-            device_ids=[local_rank],
+-            output_device=local_rank,
+-            find_unused_parameters=False,
+-        )
+-        print(f"[INFO] Model wrapped with DDP on rank {rank} (local_rank {local_rank})")
+-    
++
++    # No DDP wrapping: inference only needs the process group (for the
++    # DistributedSampler shards and the final all_gather), and the generation
++    # loop always calls the bare module anyway.
++
+     dataloader = load_val_dataloader(
+         val_lmdb_path=args.val_lmdb_path,
+         batch_size=args.batch_size,
+@@ -842,6 +912,8 @@
+         sampler=sampler,
+         save_trajectory=args.save_trajectory,
+         save_invalid=args.save_invalid,
++        target_energy=args.target_energy,
++        guidance_scale=args.guidance_scale,
+     )
+     
+     if use_ddp and world_size > 1:
+@@ -859,22 +931,39 @@
+                 'vol_failed': sum(r["validity_stats"]['vol_failed'] for r in gathered_results),
+                 'dist_failed': sum(r["validity_stats"]['dist_failed'] for r in gathered_results),
+                 'height_failed': sum(r["validity_stats"]['height_failed'] for r in gathered_results),
++                'far_failed': sum(r["validity_stats"].get('far_failed', 0) for r in gathered_results),
++                'connectivity_failed': sum(r["validity_stats"].get('connectivity_failed', 0) for r in gathered_results),
++                'slab_thickness_failed': sum(r["validity_stats"].get('slab_thickness_failed', 0) for r in gathered_results),
+                 'assemble_failed': sum(r["validity_stats"]['assemble_failed'] for r in gathered_results),
+             }
+             
+-            saved_rate_all = total_valid_all / total_processed_all * 100 if total_processed_all > 0 else 0.0
+             validity_rate_all = total_valid_all / total_processed_all * 100 if total_processed_all > 0 else 0.0
+-            
++
+             print("\n" + "=" * 50)
+             print("FINAL AGGREGATED RESULTS (All Ranks)")
+             print("=" * 50)
+             print(f"Total processed (all ranks): {total_processed_all}")
+             print(f"  - Total saved: {total_valid_all}")
+             print(f"  - Validity rate: {validity_rate_all:.2f}%")
+-            
+-            # Note: We don't save stats.json here for the aggregated results to avoid conflict with the per-rank file 
+-            # saved inside the function. If needed, save to 'stats_aggregated.json'.
+-            
++
++            # Aggregated stats.json (per-rank shards are stats_rank{r}.json).
++            aggregated = {
++                "total_processed": total_processed_all,
++                "total_valid": total_valid_all,
++                "total_invalid": total_invalid_all,
++                "total_failed": total_failed_all,
++                "validity_rate": validity_rate_all,
++                "output_dir": str(Path(args.output_dir)),
++                "world_size": world_size,
++                "validity_stats": validity_stats_all,
++            }
++            try:
++                with open(Path(args.output_dir) / "stats.json", "w") as f:
++                    json.dump(aggregated, f, indent=4, cls=NumpyEncoder)
++                print(f"[INFO] Aggregated statistics saved to: {Path(args.output_dir) / 'stats.json'}")
++            except Exception as e:
++                print(f"[WARNING] Failed to save aggregated stats.json: {e}")
++
+             print(f"\n[OUTPUT]")
+             print(f"  - Output directory: {Path(args.output_dir)}")
+             print("=" * 50)
+@@ -884,4 +973,4 @@
+     return results
+ 
+ if __name__ == "__main__":
+-    main()
+\ No newline at end of file
++    main()
+diff -ruN a/src/data/lmdb_dataset.py b/src/data/lmdb_dataset.py
+--- a/src/data/lmdb_dataset.py	2026-04-16 14:37:48.000000000 +0900
++++ b/src/data/lmdb_dataset.py	2026-12-12 00:47:12.519807075 +0900
+@@ -29,6 +29,13 @@
+ from src.data.pad import pad_to_max
+ 
+ 
++def normalize_ref_energy(ref_energy: Any) -> float:
++    """Convert missing reference energies to NaN for unconditional CFG."""
++    if ref_energy is None:
++        return float("nan")
++    return float(ref_energy)
++
++
+ def cell_to_lattice_params(cell: np.ndarray) -> np.ndarray:
+     """
+     Convert 3x3 cell matrix to lattice parameters (a, b, c, alpha, beta, gamma).
+@@ -222,8 +229,7 @@
+         )
+         n_slabs.append(sample["n_slab"])
+         n_vacs.append(sample["n_vac"])
+-        # Extract ref_energy if available, otherwise use 0.0
+-        ref_energy = sample.get("ref_energy", None)
++        ref_energy = normalize_ref_energy(sample.get("ref_energy", None))
+         ref_energies.append(ref_energy)
+ 
+     # Compute scaling_factor = (n_vac + n_slab) / n_slab for each sample
+@@ -301,6 +307,8 @@
+ 
+     n_prim_slab_atoms_max = prim_slab_atomic_numbers.shape[1]
+ 
++    ref_energy_tensor = torch.tensor(ref_energies, dtype=torch.float)
++
+     return {
+         # Padded prim_slab data
+         "prim_slab_atomic_numbers": prim_slab_atomic_numbers,  # [B, n_prim_slab_max]
+@@ -344,7 +352,8 @@
+         # Scaling factor: (n_vac + n_slab) / n_slab
+         "scaling_factor": torch.tensor(scaling_factors, dtype=torch.float),  # [B]
+         # Reference energy
+-        "ref_energy": torch.tensor(ref_energies, dtype=torch.float),  # [B]
++        "ref_energy": ref_energy_tensor,  # [B]
++        "ref_energy_mask": ~torch.isnan(ref_energy_tensor),  # [B]
+     }
+ 
+ 
+@@ -404,8 +413,8 @@
+             # Number of atoms for batching
+             num_prim_slab_atoms=len(primitive_slab.numbers),  # scalar
+             num_adsorbate_atoms=len(raw_data["ads_atomic_numbers"]),  # scalar
+-            # Reference energy (optional, default to 0.0 if not present)
+-            ref_energy=raw_data.get("ref_energy", None),  # scalar
++            # Reference energy (optional, NaN if not present)
++            ref_energy=normalize_ref_energy(raw_data.get("ref_energy", None)),  # scalar
+         )
+ 
+         return data
+@@ -511,6 +520,8 @@
+     lattice_params = torch.stack([d.lattice_params for d in data_list])  # [B, 6]
+ 
+     # Create batched Data object
++    ref_energy_tensor = torch.tensor([normalize_ref_energy(d.ref_energy) for d in data_list], dtype=torch.float)
++
+     batched_data = Data(
+         # Padded prim_slab data
+         prim_slab_atomic_numbers=prim_slab_atomic_numbers,  # [B, n_prim_slab_max]
+@@ -560,7 +571,8 @@
+         # Scaling factor: (n_vac + n_slab) / n_slab
+         scaling_factor=torch.tensor([d.scaling_factor for d in data_list], dtype=torch.float),  # [B]
+         
+-        ref_energy=torch.tensor([d.ref_energy for d in data_list], dtype=torch.float),  # [B]
++        ref_energy=ref_energy_tensor,  # [B]
++        ref_energy_mask=~torch.isnan(ref_energy_tensor),  # [B]
+     )
+ 
+     return batched_data
+diff -ruN a/src/models/layers.py b/src/models/layers.py
+--- a/src/models/layers.py	2026-04-16 14:37:48.000000000 +0900
++++ b/src/models/layers.py	2026-12-12 00:47:12.534797982 +0900
+@@ -57,17 +57,18 @@
+         # mask: (B, M)
+         
+         dists_expanded = dists.unsqueeze(-1)
+-        centers = self.centers.view(1, 1, 1, -1)
++        centers = self.centers.to(device=dists.device, dtype=dists.dtype).view(1, 1, 1, -1)
++        gamma = self.gamma.to(device=dists.device, dtype=dists.dtype)
+         
+         # (B, M, M, n_rbf)
+-        rbf = torch.exp(-self.gamma * (dists_expanded - centers)**2)
++        rbf = torch.exp(-gamma * (dists_expanded - centers)**2)
+         
+         # Masking
+         pair_mask = mask.unsqueeze(2) * mask.unsqueeze(1) 
+         
+         # Self-interaction exclusion
+         B, M = mask.shape
+-        identity = torch.eye(M, device=mask.device).unsqueeze(0).expand(B, -1, -1)
++        identity = torch.eye(M, device=mask.device, dtype=pair_mask.dtype).unsqueeze(0).expand(B, -1, -1)
+         pair_mask = pair_mask * (1 - identity)
+         
+         rbf = rbf * pair_mask.unsqueeze(-1)
+@@ -107,9 +108,11 @@
+         activation_checkpointing=False,
+         dng: bool = False,
+         use_energy_cond: bool = False,
++        energy_mean: float = 0.0,
++        energy_std: float = 1.0,
+     ):
+         super().__init__()
+-        
++
+         self.dng = dng
+         self.use_energy_cond = use_energy_cond
+ 
+@@ -146,6 +149,8 @@
+             attention_impl=attention_impl,
+             activation_checkpointing=activation_checkpointing,
+             use_energy_cond=use_energy_cond,
++            energy_mean=energy_mean,
++            energy_std=energy_std,
+         )
+ 
+     def forward(self, prim_slab_x_t, ads_center_t, ads_rel_pos_t, l_t, sm_t, sf_t, t, feats, multiplicity=1, prim_slab_element_t: Optional[torch.Tensor] = None):
+@@ -194,8 +199,9 @@
+ 
+         ads_element_onehot = F.one_hot(feats["ref_ads_element"].clamp(0, NUM_ELEMENTS - 1), num_classes=NUM_ELEMENTS).float()
+         
+-        # Center random augmentation for adsorbate positions during training
+-        ref_ads_pos_centered = center_random_augmentation(feats["ref_ads_pos"], feats["ads_atom_pad_mask"], s_trans=0.0, augmentation=True, centering=True)
++        # Random rotation augmentation only during training; inference must be
++        # deterministic (CFG cond/uncond passes need identical conditioning).
++        ref_ads_pos_centered = center_random_augmentation(feats["ref_ads_pos"], feats["ads_atom_pad_mask"], s_trans=0.0, augmentation=self.training, centering=True)
+         
+         ads_feats = torch.cat([ref_ads_pos_centered, feats["ads_atom_pad_mask"].unsqueeze(-1), ads_element_onehot], dim=-1)
+         c_ads = self.embed_ads_features(ads_feats).repeat_interleave(multiplicity, 0)
+@@ -204,7 +210,12 @@
+         
+         # Create joint mask
+         ads_mask_expanded = feats["ads_atom_pad_mask"].repeat_interleave(multiplicity, 0)
+-        joint_mask = torch.cat([prim_slab_mask_for_feats, ads_mask_expanded], dim=1)
++        prim_slab_mask_joint = prim_slab_mask_for_feats
++        if not (prim_slab_element_t is not None and self.dng):
++            # non-dng path: the mask above is still (B, N); expand to B*mult
++            # to match ads_mask_expanded (identity when multiplicity == 1).
++            prim_slab_mask_joint = prim_slab_mask_joint.repeat_interleave(multiplicity, 0)
++        joint_mask = torch.cat([prim_slab_mask_joint, ads_mask_expanded], dim=1)
+         
+         q = c
+ 
+@@ -242,7 +253,10 @@
+ 
+         # Explicit Supercell Lattice Embedding
+         # Calculate Supercell Lattice: S * L
+-        prim_lat_matrix = lattice_params_to_matrix_torch(l_t[:, :3], l_t[:, 3:]) 
++        # NOTE: l_t angles are radians but the helper expects degrees (upstream
++        # behaviour, which every checkpoint incl. the paper's was trained with).
++        prim_lat_matrix = lattice_params_to_matrix_torch(l_t[:, :3], l_t[:, 3:])
++        prim_lat_matrix = prim_lat_matrix.to(dtype=sm_t.dtype)
+         super_lat_matrix = torch.bmm(sm_t, prim_lat_matrix)
+         super_lat_flat = rearrange(super_lat_matrix, "b i j -> b (i j)")
+         super_lat_embed = self.super_l_to_q_trans(super_lat_flat)
+@@ -283,6 +297,8 @@
+         activation_checkpointing=False,
+         dng: bool = False,
+         use_energy_cond: bool = False,
++        energy_mean: float = 0.0,
++        energy_std: float = 1.0,
+     ):
+         super().__init__()
+         self.use_energy_cond = use_energy_cond
+@@ -293,6 +309,8 @@
+             attention_impl=attention_impl,
+             activation_checkpointing=activation_checkpointing,
+             use_energy_cond=use_energy_cond,
++            energy_mean=energy_mean,
++            energy_std=energy_std,
+         )
+ 
+         # Projection heads for prim_slab coords
+@@ -431,6 +449,8 @@
+         attention_impl,
+         activation_checkpointing=False,
+         use_energy_cond: bool = False,
++        energy_mean: float = 0.0,
++        energy_std: float = 1.0,
+     ):
+         super().__init__()
+ 
+@@ -449,6 +469,8 @@
+             attention_impl=attention_impl,
+             activation_checkpointing=activation_checkpointing,
+             use_energy_cond=use_energy_cond,
++            energy_mean=energy_mean,
++            energy_std=energy_std,
+         )
+ 
+     def forward(self, x, t, feats, multiplicity=1):
+diff -ruN a/src/models/loss/utils.py b/src/models/loss/utils.py
+--- a/src/models/loss/utils.py	2026-04-16 14:37:48.000000000 +0900
++++ b/src/models/loss/utils.py	2026-12-12 00:47:12.541607713 +0900
+@@ -10,7 +10,10 @@
+ def to_numpy(x: Union[Tensor, np.ndarray]) -> np.ndarray:
+     """Convert tensor to numpy array."""
+     if isinstance(x, Tensor):
+-        return x.detach().cpu().numpy()
++        x = x.detach()
++        if x.dtype in (torch.bfloat16, torch.float16):
++            x = x.float()
++        return x.cpu().numpy()
+     return x
+ 
+ 
+diff -ruN a/src/models/loss/validation.py b/src/models/loss/validation.py
+--- a/src/models/loss/validation.py	2026-04-16 14:37:48.000000000 +0900
++++ b/src/models/loss/validation.py	2026-12-12 00:47:12.544842203 +0900
+@@ -1,29 +1,199 @@
+-"""Validation metrics and structure matching utilities."""
++"""Structural validity checks and structure-matching utilities.
+ 
+-from typing import List, Optional, Tuple, Dict, Any
+-import io
+-import contextlib
++`_structural_validity` implements the seven checks used to judge generated and
++edited adslabs (volume, clash, cell height, slab nearest neighbour, slab
++connectivity, slab thickness, adsorbate site). The remaining helpers run in
++worker pools during training-time validation.
++"""
+ 
+-import numpy as np
+-from pymatgen.core import Structure, Lattice  # Used for find_best_match_rmsd
+-from pymatgen.analysis.structure_matcher import StructureMatcher
+-from fairchem.core import pretrained_mlip, FAIRChemCalculator
+-from ase import Atoms
+ import sys
+-from ase.optimize import LBFGS
+ import warnings
++from typing import Any, Dict, List, Optional, Tuple
++
++import numpy as np
++from ase import Atoms
++from pymatgen.analysis.structure_matcher import StructureMatcher
++from pymatgen.core import Lattice, Structure
++from pymatgen.io.ase import AseAtomsAdaptor
+ 
+ from scripts.sampling.assemble import assemble
+-import smact
+-from smact.screening import pauling_test
+-import itertools
+ 
+-# Suppress all warnings for JSON parsing in subprocesses
++# Keep worker-pool output clean (pymatgen/ase emit many benign warnings).
+ warnings.filterwarnings('ignore')
+ 
+-from pymatgen.io.ase import AseAtomsAdaptor
+ adaptor = AseAtomsAdaptor()
+ 
++
++# Slab distance checks, per atom pair: max(fixed floor, ratio * (r_cov,i + r_cov,j)).
++# The floor decides for ordinary metals (sum of radii <= 3.46 A); the ratio only
++# lifts the limit for large atoms (K, Rb, Cs slabs have nearest neighbours at
++# 4.8-5.4 A, i.e. 1.1-1.2 x the radii sum).
++SLAB_MAX_NEAREST_NEIGHBOR_DIST = 4.5
++SLAB_MAX_NEAREST_NEIGHBOR_COV_RATIO = 1.3
++SLAB_CONNECTIVITY_CUTOFF = 5.0
++SLAB_CONNECTIVITY_COV_RATIO = 1.5
++SLAB_MIN_CONNECTIVITY_ATOMS = 2
++SLAB_MAX_THICKNESS_ABS = 18.0
++SLAB_MAX_THICKNESS_CELL_FRACTION = 0.75
++
++# Adsorbate-site (anomalous-site) check. An adsorbate on a surface has open
++# space (vacuum) above it; a buried/sub-surface adsorbate has slab atoms in its
++# coordination shell ABOVE it along the surface normal. The neighbour cutoff is
++# max((cov_r_i + cov_r_j) * TOL, MIN_SHELL): covalent radii give the bonded
++# sense, but a small adsorbate (e.g. H, cov_r 0.31 A) needs the MIN_SHELL floor
++# so a metal layer ~2.4 A above it is still detected.
++ADS_NEIGHBOR_TOL = 1.3
++ADS_MIN_SHELL_CUTOFF = 3.0      # A; coordination-shell floor (Ag-Ag nn ~2.89 A)
++ADS_ABOVE_MARGIN = 0.5          # A; slab atom counts as "above" if higher by this much
++ADS_MAX_NEIGHBORS_ABOVE = 0     # buried if # slab atoms above an adsorbate > this
++
++
++def _surface_normal_and_height(atoms: Atoms) -> tuple[np.ndarray | None, float]:
++    """Return the slab normal from a x b and the projected cell height."""
++    a_vec = atoms.cell[0]
++    b_vec = atoms.cell[1]
++    c_vec = atoms.cell[2]
++    cross_ab = np.cross(a_vec, b_vec)
++    cross_ab_norm = np.linalg.norm(cross_ab)
++    if cross_ab_norm < 1e-10:
++        return None, 0.0
++    normal = cross_ab / cross_ab_norm
++    return normal, float(abs(np.dot(normal, c_vec)))
++
++
++def _pair_limits(numbers: np.ndarray, floor: float, ratio: float) -> np.ndarray:
++    """max(floor, ratio * (r_cov,i + r_cov,j)) for every atom pair."""
++    from ase.data import covalent_radii
++    r = covalent_radii[np.asarray(numbers)]
++    return np.maximum(floor, ratio * (r[:, None] + r[None, :]))
++
++
++def slab_num_components(slab_atoms: Atoms, dists: np.ndarray | None = None) -> int:
++    """Connected components of a slab (adsorbate removed), pair cutoff
++    max(SLAB_CONNECTIVITY_CUTOFF, SLAB_CONNECTIVITY_COV_RATIO * radii sum), MIC.
++    The one connectivity definition for validity and the post-relax SUN filters."""
++    from scipy.sparse import csr_matrix
++    from scipy.sparse.csgraph import connected_components
++    if dists is None:
++        dists = slab_atoms.get_all_distances(mic=True)
++    adj = dists <= _pair_limits(slab_atoms.numbers, SLAB_CONNECTIVITY_CUTOFF,
++                                SLAB_CONNECTIVITY_COV_RATIO)
++    np.fill_diagonal(adj, False)
++    return int(connected_components(csr_matrix(adj), directed=False)[0])
++
++
++def _slab_distance_validity(atoms: Atoms) -> dict[str, Any]:
++    """Check whether slab atoms remain locally connected instead of scattered."""
++    details: dict[str, Any] = {
++        "slab_max_nn_ok": True,
++        "slab_connected_ok": True,
++        "slab_thickness_ok": True,
++        "slab_max_nn_dist": None,
++        "slab_num_components": 1,
++        "slab_thickness": None,
++    }
++
++    tags = np.asarray(atoms.get_tags())
++    if len(tags) == len(atoms) and (tags == 2).any():
++        slab_indices = np.where(tags != 2)[0]
++    else:
++        slab_indices = np.arange(len(atoms))
++
++    if len(slab_indices) < SLAB_MIN_CONNECTIVITY_ATOMS:
++        return details
++
++    slab_atoms = atoms[slab_indices]
++    slab_atoms.set_cell(atoms.cell)
++    slab_atoms.set_pbc(atoms.pbc)
++
++    try:
++        dists = slab_atoms.get_all_distances(mic=True)
++        np.fill_diagonal(dists, np.inf)
++        rows = np.arange(len(slab_atoms))
++        nn = np.argmin(dists, axis=1)
++        nearest = dists[rows, nn]
++        limit = _pair_limits(slab_atoms.numbers, SLAB_MAX_NEAREST_NEIGHBOR_DIST,
++                             SLAB_MAX_NEAREST_NEIGHBOR_COV_RATIO)[rows, nn]
++        details["slab_max_nn_dist"] = float(np.max(nearest))
++        details["slab_max_nn_ok"] = bool(np.all(nearest <= limit))
++
++        num_components = slab_num_components(slab_atoms, dists)
++        details["slab_num_components"] = num_components
++        details["slab_connected_ok"] = bool(num_components == 1)
++    except Exception:
++        details["slab_max_nn_ok"] = False
++        details["slab_connected_ok"] = False
++
++    try:
++        normal, cell_height = _surface_normal_and_height(atoms)
++        if normal is None:
++            details["slab_thickness_ok"] = False
++        else:
++            projected = np.dot(slab_atoms.get_positions(), normal)
++            thickness = float(np.max(projected) - np.min(projected))
++            max_thickness = max(
++                SLAB_MAX_THICKNESS_ABS,
++                SLAB_MAX_THICKNESS_CELL_FRACTION * cell_height,
++            )
++            details["slab_thickness"] = thickness
++            details["slab_thickness_ok"] = bool(thickness <= max_thickness)
++    except Exception:
++        details["slab_thickness_ok"] = False
++
++    return details
++
++
++def _adsorbate_site_validity(atoms: Atoms) -> dict[str, Any]:
++    """Flag adsorbates buried in the slab bulk instead of sitting on the surface.
++
++    Uses tags (==2 adsorbate, !=2 slab). A surface adsorbate has vacuum above it,
++    so no slab atom sits above it along the surface normal. A buried /
++    sub-surface adsorbate is capped by slab atoms above it. For each adsorbate
++    atom we count slab neighbours in the coordination shell
++    (distance <= max((cov_r_a + cov_r_j) * TOL, MIN_SHELL), MIC) that lie ABOVE
++    it (normal-projected height higher by > ADS_ABOVE_MARGIN); if any adsorbate
++    has more than ADS_MAX_NEIGHBORS_ABOVE such neighbours it is treated as buried.
++    """
++    from ase.data import covalent_radii
++
++    details: dict[str, Any] = {"ads_site_ok": True, "ads_max_neighbors_above": 0}
++
++    tags = np.asarray(atoms.get_tags())
++    if len(tags) != len(atoms) or not (tags == 2).any():
++        return details  # no tagged adsorbate: nothing to judge
++    ads_indices = np.where(tags == 2)[0]
++    slab_indices = np.where(tags != 2)[0]
++    if len(slab_indices) == 0:
++        return details
++
++    normal, _ = _surface_normal_and_height(atoms)
++    if normal is None:
++        return details  # degenerate cell: vol/height checks handle it
++
++    try:
++        heights = np.dot(atoms.get_positions(), normal)
++        numbers = atoms.get_atomic_numbers()
++        dists = atoms.get_all_distances(mic=True)
++
++        max_above = 0
++        for a in ads_indices:
++            r_a = covalent_radii[numbers[a]]
++            above = 0
++            for j in slab_indices:
++                cutoff = max((r_a + covalent_radii[numbers[j]]) * ADS_NEIGHBOR_TOL,
++                             ADS_MIN_SHELL_CUTOFF)
++                if dists[a, j] <= cutoff and (heights[j] - heights[a]) > ADS_ABOVE_MARGIN:
++                    above += 1
++            max_above = max(max_above, above)
++
++        details["ads_max_neighbors_above"] = int(max_above)
++        details["ads_site_ok"] = bool(max_above <= ADS_MAX_NEIGHBORS_ABOVE)
++    except Exception:
++        details["ads_site_ok"] = False
++
++    return details
++
++
+ def find_best_match_rmsd_prim(
+     args: Tuple[
+         np.ndarray,  # sampled_coords: (n_samples, n_atoms, 3)
+@@ -236,13 +406,18 @@
+     
+     return results
+ 
+-def _structural_validity(atoms: Atoms, return_details: bool = False):
++def _structural_validity(atoms: Atoms, return_details: bool = False,
++                         check_ads_site: bool = False):
+     """Check structural validity of an Atoms object.
+-    
++
+     Args:
+         atoms: ASE Atoms object to check
+         return_details: If True, return (is_valid, details_dict) with per-check results
+-    
++        check_ads_site: If True, also run the adsorbate-site (buried-adsorbate)
++            check and fold ``ads_site_ok`` into ``is_valid``. Off by default so
++            de novo generation / training-time validation keep the 6-check
++            definition; the FlowEdit sweep turns it on.
++
+     Returns:
+         If return_details=False: bool (is_valid)
+         If return_details=True: (bool, dict) where dict contains individual check results
+@@ -261,64 +436,41 @@
+     try:
+         if len(atoms) > 1:
+             dists = atoms.get_all_distances(mic=True)
+-            # Exclude self-distance (0)
+-            min_dist = np.min(dists[np.nonzero(dists)])
++            # Off-diagonal minimum: keeps exact 0.0 A overlaps (np.nonzero
++            # would silently drop them and pass colliding atoms).
++            min_dist = np.min(dists[np.triu_indices(len(atoms), k=1)])
+             dist_ok = min_dist >= 0.5
+-            
+-            # If distance check fails, print which atoms are too close
+-            if not dist_ok:
+-                pass
+-                # close_pairs = np.where((dists < 0.5) & (dists > 0))
+-                # atomic_numbers = atoms.get_atomic_numbers()
+-                # 
+-                # print(f"      Distance check failed: min_dist = {min_dist:.4f} Å (threshold: 0.5 Å)")
+-                # 
+-                # # Print close atom pairs (avoid duplicates)
+-                # seen_pairs = set()
+-                # close_pair_info = []
+-                # for i, j in zip(close_pairs[0], close_pairs[1]):
+-                #     pair = tuple(sorted([i, j]))
+-                #     if pair not in seen_pairs:
+-                #         seen_pairs.add(pair)
+-                #         atom1_num = atomic_numbers[i]
+-                #         atom2_num = atomic_numbers[j]
+-                #         distance = dists[i, j]
+-                #         close_pair_info.append(f"Atom {i} (Z={atom1_num}) - Atom {j} (Z={atom2_num}): {distance:.4f} Å")
+-                # 
+-                # if close_pair_info:
+-                #     print(f"      Close atom pairs (< 0.5 Å): {len(close_pair_info)} pair(s)")
+-                #     for info in close_pair_info[:5]:  # Show first 5 pairs
+-                #         print(f"        {info}")
+-                #     if len(close_pair_info) > 5:
+-                #         print(f"        ... and {len(close_pair_info) - 5} more")
+         else:
+             dist_ok = True  # Skip distance check for single atom
+     except Exception:
+         dist_ok = False
+     details['dist_ok'] = dist_ok
+     
+-    # 4. Check min height of cell (c projected onto normal of a×b plane)
++    # 3. Check min height of cell (c projected onto normal of a x b plane)
+     min_height = 20.0
+-    
+-    a_vec = atoms.cell[0]
+-    b_vec = atoms.cell[1]
+-    c_vec = atoms.cell[2]
+-    
+-    # normal = unit vector of (a × b)
+-    cross_ab = np.cross(a_vec, b_vec)
+-    cross_ab_norm = np.linalg.norm(cross_ab)
+-    
+-    if cross_ab_norm < 1e-10:
+-        # Degenerate case: a and b are parallel
+-        height_ok = False
+-    else:
+-        normal = cross_ab / cross_ab_norm
+-        proj_height = abs(np.dot(normal, c_vec))
+-        height_ok = proj_height >= min_height
++    _, proj_height = _surface_normal_and_height(atoms)
++    height_ok = proj_height >= min_height
+     details['height_ok'] = height_ok
+ 
+-    # 5. Overall validity check (all checks must pass)
+-    is_valid = bool(vol_ok and dist_ok and height_ok)
++    # 4-6. Check that slab atoms are not scattered across the cell/vacuum.
++    slab_details = _slab_distance_validity(atoms)
++    details.update(slab_details)
++
++    # 7. (opt-in) Check the adsorbate sits on the surface, not buried in bulk.
++    if check_ads_site:
++        details.update(_adsorbate_site_validity(atoms))
++
++    # Overall validity (all checks must pass). ads_site_ok is absent
++    # when check_ads_site is off, so .get(..., True) makes it a no-op there.
++    is_valid = bool(
++        vol_ok
++        and dist_ok
++        and height_ok
++        and details.get('slab_max_nn_ok', True)
++        and details.get('slab_connected_ok', True)
++        and details.get('slab_thickness_ok', True)
++        and details.get('ads_site_ok', True)
++    )
+     
+     if return_details:
+         return is_valid, details
+@@ -336,30 +488,33 @@
+     # 2. Check atom clash
+     try:
+         if len(atoms) > 1:
+-            dists = atoms.get_all_distances()
+-            # Exclude self-distance (0)
+-            min_dist = np.min(dists[np.nonzero(dists)])
++            # mic=True: primitive cells are small, so clashes across the PBC
++            # boundary are the common failure mode here.
++            dists = atoms.get_all_distances(mic=True)
++            # Off-diagonal minimum (keeps exact 0.0 A overlaps).
++            min_dist = np.min(dists[np.triu_indices(len(atoms), k=1)])
+             dist_ok = min_dist >= 0.5
+-  
++
+         else:
+             dist_ok = True  # Skip distance check for single atom
+     except Exception:
+         dist_ok = False
+ 
+-    # 5. Basic validity check
+     basic_valid = bool(vol_ok and dist_ok)
+ 
+     return basic_valid
+ 
+ def compute_structural_validity_single(
+     args: Tuple[
+-        np.ndarray,  # sampled_coords: (n_samples, n_atoms, 3)
+-        np.ndarray,  # sampled_lattices: (n_samples, 6) - lattice parameters (a, b, c, alpha, beta, gamma)
+-        np.ndarray,  # true_coords: (n_atoms, 3)
+-        np.ndarray,  # true_lattices: (6,) - lattice parameters (a, b, c, alpha, beta, gamma)
+-        np.ndarray,  # atom_types: (n_atoms,)
+-        np.ndarray,  # atom_mask: (n_atoms,) bool
+-        Dict[str, Any],  # matcher_kwargs
++        np.ndarray,  # sampled_prim_slab_coords: (n_samples, n_prim_slab_atoms, 3)
++        np.ndarray,  # sampled_ads_coords: (n_samples, n_ads_atoms, 3)
++        np.ndarray,  # sampled_lattices: (n_samples, 6)
++        np.ndarray,  # sampled_supercell_matrices: (n_samples, 3, 3) or (n_samples, 9)
++        np.ndarray,  # sampled_scaling_factors: (n_samples,)
++        np.ndarray,  # prim_slab_atom_types: (n_prim_slab_atoms,)
++        np.ndarray,  # ads_atom_types: (n_ads_atoms,)
++        np.ndarray,  # prim_slab_atom_mask: (n_prim_slab_atoms,) bool
++        np.ndarray,  # ads_atom_mask: (n_ads_atoms,) bool
+     ],
+     return_details: bool = False,
+ ):
+@@ -447,39 +602,16 @@
+ 
+ def compute_prim_structural_validity_single(
+     args: Tuple[
+-        np.ndarray,  # sampled_prim_slab_coords: (n_samples, n_prim_slab_atoms, 3)
+-        np.ndarray,  # sampled_ads_coords: (n_samples, n_ads_atoms, 3)
+-        np.ndarray,  # sampled_lattices: (n_samples, 6)
+-        np.ndarray,  # sampled_supercell_matrices: (n_samples, 3, 3) or (n_samples, 9)
+-        np.ndarray,  # sampled_scaling_factors: (n_samples,)
+-        np.ndarray,  # prim_slab_atom_types: (n_prim_slab_atoms,)
+-        np.ndarray,  # ads_atom_types: (n_ads_atoms,)
+-        np.ndarray,  # prim_slab_atom_mask: (n_prim_slab_atoms,) bool
+-        np.ndarray,  # ads_atom_mask: (n_ads_atoms,) bool
++        np.ndarray,  # sampled_coords: (n_samples, n_atoms, 3)
++        np.ndarray,  # sampled_lattices: (n_samples, 6) - (a, b, c, alpha, beta, gamma)
++        np.ndarray,  # atom_types: (n_atoms,)
++        np.ndarray,  # atom_mask: (n_atoms,) bool
++        Dict[str, Any],  # matcher_kwargs (unused, kept for a uniform task tuple)
+     ],
+ ) -> List[bool]:
+-    """
+-    Compute structural validity for sampled structures (without adsorption energy calculation).
+-    
+-    This function reconstructs the full system from prim_slab using supercell_matrix
+-    and scaling_factor, then checks structural validity.
+-    
++    """Volume and clash validity of sampled primitive slabs (one bool per sample).
++
+     Designed to be run in parallel with ProcessPool.
+-    
+-    Args:
+-        args: Tuple containing:
+-            - sampled_prim_slab_coords: Sampled prim slab coordinates (n_samples, n_atoms, 3)
+-            - sampled_ads_coords: Sampled adsorbate coordinates (n_samples, n_ads_atoms, 3)
+-            - sampled_lattices: Sampled lattice parameters (n_samples, 6)
+-            - sampled_supercell_matrices: Supercell transformation matrices (n_samples, 3, 3) or (n_samples, 9)
+-            - sampled_scaling_factors: Z-direction scaling factors (n_samples,)
+-            - prim_slab_atom_types: Atomic numbers for prim slab atoms
+-            - ads_atom_types: Atomic numbers for adsorbate atoms
+-            - prim_slab_atom_mask: Boolean mask for valid prim slab atoms
+-            - ads_atom_mask: Boolean mask for valid adsorbate atoms
+-    
+-    Returns:
+-        List of structural validity booleans for each sample.
+     """
+     (
+         sampled_coords,
+diff -ruN a/src/models/transformers.py b/src/models/transformers.py
+--- a/src/models/transformers.py	2026-04-16 14:37:48.000000000 +0900
++++ b/src/models/transformers.py	2026-12-12 00:47:12.544842203 +0900
+@@ -210,22 +210,28 @@
+         attention_impl: AttentionImpl = "pytorch",
+         activation_checkpointing=False,
+         use_energy_cond=False,
++        energy_mean: float = 0.0,
++        energy_std: float = 1.0,
+     ):
+         super().__init__()
+ 
+         self.activation_checkpointing = activation_checkpointing
+         self.t_embedder = TimestepEmbedder(dim)
+ 
+-        
+-        # Energy conditioning (optional)
++        # Energy conditioning: standardize with the train-set stats, then reuse the
++        # timestep sinusoidal encoder (a raw-scalar MLP cannot resolve ~0.1 eV
++        # differences). The last MLP layer is zero-initialized, so a model initialized
++        # from an unconditional checkpoint starts with its outputs exactly preserved.
+         self.use_energy_cond = use_energy_cond
+         if use_energy_cond:
+-            self.energy_embedder = nn.Sequential(
+-                nn.Linear(1, dim),
+-                nn.SiLU(),
+-                nn.Linear(dim, dim),
+-            )
+-        
++            self.energy_embedder = TimestepEmbedder(dim)
++            # The sinusoidal spectrum (max_period=10000) is built for inputs spanning
++            # O(1000); standardized energies span ~[-3, 3]. Scale into the resolving band.
++            self.energy_freq_scale = 1000.0
++            nn.init.zeros_(self.energy_embedder.mlp[-1].weight)
++            nn.init.zeros_(self.energy_embedder.mlp[-1].bias)
++            self.register_buffer("energy_mean", torch.tensor(float(energy_mean)))
++            self.register_buffer("energy_std", torch.tensor(float(energy_std)))
+ 
+         self.layers = nn.ModuleList(
+             [
+@@ -250,10 +256,17 @@
+         """
+         # Embed t
+         time_embed = self.t_embedder(t)  # (B, D)
+-        
+-        # Add energy embedding if provided
++
++        # Add energy embedding if provided. NaN means "unconditional" for CFG.
+         if self.use_energy_cond and energy is not None:
+-            energy_embed = self.energy_embedder(energy.unsqueeze(-1))  # (B,) -> (B, 1) -> (B, D)
++            energy_input = energy.clone()
++            nan_mask = torch.isnan(energy_input)
++            energy_input = torch.where(
++                nan_mask, torch.zeros_like(energy_input), energy_input
++            )
++            e_norm = (energy_input - self.energy_mean) / self.energy_std
++            energy_embed = self.energy_embedder(e_norm * self.energy_freq_scale)  # (B,) -> (B, D)
++            energy_embed = energy_embed * (~nan_mask).float().unsqueeze(-1)
+             cond = time_embed + energy_embed
+         else:
+             cond = time_embed
+diff -ruN a/src/module/effcat_module.py b/src/module/effcat_module.py
+--- a/src/module/effcat_module.py	2026-04-16 14:37:48.000000000 +0900
++++ b/src/module/effcat_module.py	2026-12-12 00:47:12.558429645 +0900
+@@ -15,6 +15,36 @@
+ from torchmetrics import MeanMetric
+ from pebble import ProcessPool
+ from concurrent.futures import TimeoutError as PebbleTimeoutError
++
++
++def _collect_futures(future_map, desc, total, timeout_seconds, fallback, max_consecutive_failures=3):
++    """Collect pool futures with a circuit breaker.
++
++    After max_consecutive_failures timeouts/exceptions in a row the pool is
++    presumed dead: the remaining tasks are cancelled and filled with fallback,
++    so a dead worker pool costs one epoch's validation metrics, not hours of
++    per-task timeouts. Training continues."""
++    results, streak = [], 0
++    futures = list(future_map)
++    for i, future in enumerate(tqdm(futures, desc=desc, unit="struct", total=total, leave=False)):
++        if streak >= max_consecutive_failures:
++            rank_zero_info(f"| {desc}: {streak} consecutive failures -> cancelling remaining {len(futures) - i} tasks (pool presumed dead)")
++            for f in futures[i:]:
++                f.cancel()
++            results.extend(list(fallback) for _ in futures[i:])
++            break
++        try:
++            results.append(future.result(timeout=timeout_seconds))
++            streak = 0
++        except PebbleTimeoutError:
++            future.cancel(); streak += 1
++            rank_zero_info(f"| {desc}: task timed out after {timeout_seconds}s (streak {streak})")
++            results.append(list(fallback))
++        except Exception as e:
++            future.cancel(); streak += 1
++            rank_zero_info(f"| {desc}: task failed: {e!r} (streak {streak})")
++            results.append(list(fallback))
++    return results
+ from pymatgen.analysis.structure_matcher import StructureMatcher
+ from tqdm import tqdm
+ 
+@@ -25,8 +55,8 @@
+     compute_structural_validity_single,
+     compute_prim_structural_validity_single,
+ )
+-from src.models.loss.utils import stratify_loss_by_time
+-from src.module.flow import AtomFlowMatching
++from src.models.loss.utils import stratify_loss_by_time, to_numpy
++from src.module.flow import AtomFlowMatching, host_element_prompt
+ 
+ 
+ class EffCatModule(LightningModule):
+@@ -71,6 +101,11 @@
+         self.val_slab_rmsd = MeanMetric(sync_on_compute=False)
+         self.val_structural_validity = MeanMetric(sync_on_compute=False)
+         self.val_prim_structural_validity = MeanMetric(sync_on_compute=False)
++        # Per-sample validity (every generated sample counted individually).
++        # The metrics above are best-of-n per val item and overestimate with
++        # flow_samples>1; these are directly comparable to save_samples.py.
++        self.val_structural_validity_per_sample = MeanMetric(sync_on_compute=False)
++        self.val_prim_structural_validity_per_sample = MeanMetric(sync_on_compute=False)
+         self.validation_step_outputs = []
+ 
+         # Prior sampler for flow matching
+@@ -157,6 +192,9 @@
+             center_during_sampling: bool = False,
+             refine_final: bool = False,
+             return_trajectory: bool = False,
++            guidance_scale: float | None = None,
++            pg: Optional[dict] = None,   # particle-guidance kwargs for sample() (pg_alpha, ...); None = off
++            elem_fix: Optional[dict] = None,   # dng only: dict(frac, host={Z: weight}) -> host_element_prompt per drawn N; None = off
+         ) -> dict[str, Any]:
+ 
+             dict_out = {}
+@@ -167,6 +205,11 @@
+                     self.structure_module(feats=feats, multiplicity=multiplicity_flow_train)
+                 )
+             else:
++                # Sampling rewrites feats entries (padding/expansion below);
++                # work on a shallow copy so the caller's batch dict keeps its
++                # original tensors. All mutations are key reassignments, so a
++                # shallow copy is sufficient.
++                feats = dict(feats)
+                 # Returns sampled structure
+                 # When dng=True: sample n_prim_slab_atoms from histogram and dynamically create mask
+                 if self.dng:
+@@ -190,6 +233,8 @@
+                         prim_slab_atom_mask[i, :n] = True
+                     
+                     feats["prim_slab_atom_pad_mask"] = prim_slab_atom_mask
++                    if elem_fix:
++                        dict_out["sampled_elem_prompt"] = host_element_prompt(sampled_n_atoms, max_n, **elem_fix).to(self.device)
+                     
+                     feats["prim_slab_token_pad_mask"] = prim_slab_atom_mask.clone()
+                     
+@@ -247,9 +292,15 @@
+                         feats["supercell_matrix"] = feats["supercell_matrix"].repeat_interleave(multiplicity_flow_sample, 0)
+                     if "scaling_factor" in feats:
+                         feats["scaling_factor"] = feats["scaling_factor"].repeat_interleave(multiplicity_flow_sample, 0)
++                    if "ref_energy" in feats:
++                        feats["ref_energy"] = feats["ref_energy"].repeat_interleave(multiplicity_flow_sample, 0)
++                    if "ref_energy_mask" in feats:
++                        feats["ref_energy_mask"] = feats["ref_energy_mask"].repeat_interleave(multiplicity_flow_sample, 0)
+                     
+                     ads_atom_mask = feats["ads_atom_pad_mask"]
+                 else:
++                    if elem_fix:
++                        raise ValueError("elem_fix needs a dng checkpoint")
+                     prim_slab_atom_mask = feats["prim_slab_atom_pad_mask"]
+                     ads_atom_mask = feats["ads_atom_pad_mask"]
+ 
+@@ -266,10 +317,20 @@
+                         center_coords=False,
+                         refine_final=refine_final,
+                         return_trajectory=return_trajectory,
++                        guidance_scale=guidance_scale,
++                        elem_prompt=dict_out.get("sampled_elem_prompt"),
++                        **(pg or {}),
+                         **network_condition_kwargs,
+                     )
+                 )
+ 
++                # Masks actually used for sampling. With dng the atom count is
++                # resampled, so callers must take these from the output instead
++                # of their (no longer mutated) input batch. Shapes: dng ->
++                # (B*mult, max_n); non-dng -> (B, N) as passed in.
++                dict_out["sampled_prim_slab_atom_mask"] = prim_slab_atom_mask
++                dict_out["sampled_ads_atom_mask"] = ads_atom_mask
++
+             return dict_out
+ 
+     def _compute_and_log_loss(
+@@ -282,12 +343,18 @@
+         )
+ 
+         # Compute losses
++        prim_slab_neighbor_weight = self.training_args.get("prim_slab_neighbor_distance_loss_weight", 0.0)
++        prim_slab_repulsion_weight = self.training_args.get("prim_slab_repulsion_loss_weight", 0.0)
+         flow_loss_dict, check_dict = self.structure_module.compute_loss(
+             batch,
+             out,
+             multiplicity=self.training_args["train_multiplicity"],
+             loss_type=self.training_args["loss_type"],
+             flow_loss_type=self.training_args.get("flow_loss_type", "v_loss"),
++            prim_slab_neighbor_cutoff=self.training_args.get("prim_slab_neighbor_cutoff", 4.0),
++            prim_slab_neighbor_loss_type=self.training_args.get("prim_slab_neighbor_loss_type", "huber"),
++            prim_slab_repulsion_min_dist=self.training_args.get("prim_slab_repulsion_min_dist", 0.7),
++            compute_prim_slab_neighbor_losses=(prim_slab_neighbor_weight > 0.0 or prim_slab_repulsion_weight > 0.0),
+         )
+ 
+         # Calculate total weighted loss
+@@ -307,6 +374,13 @@
+             + self.training_args["scaling_factor_loss_weight"]
+             * flow_loss_dict["scaling_factor_loss"].mean()
+         )
++
++        # Neighbor/repulsion aux losses are only present when their weights are > 0
++        # (computation is skipped entirely otherwise).
++        if "prim_slab_neighbor_distance_loss" in flow_loss_dict:
++            total_loss = total_loss + prim_slab_neighbor_weight * flow_loss_dict["prim_slab_neighbor_distance_loss"].mean()
++        if "prim_slab_repulsion_loss" in flow_loss_dict:
++            total_loss = total_loss + prim_slab_repulsion_weight * flow_loss_dict["prim_slab_repulsion_loss"].mean()
+         
+         # Add prim_slab_element_loss when dng=True
+         if self.dng and "prim_slab_element_loss" in flow_loss_dict:
+@@ -390,6 +464,10 @@
+                 num_sampling_steps=self.validation_args["sampling_steps"],
+                 center_during_sampling=False,
+                 multiplicity_flow_sample=n_samples,
++                # None falls back to the module-level guidance_scale (previous
++                # behavior); set validation_args.guidance_scale to pin the
++                # value used for the checkpoint-selection metric explicitly.
++                guidance_scale=self.validation_args.get("guidance_scale", None),
+             )
+         except RuntimeError as e:  # catch out of memory exceptions
+             if "out of memory" in str(e):
+@@ -436,8 +514,13 @@
+             "true_lattices": batch["lattice"],
+             "true_supercells": batch["supercell_matrix"],
+             "true_scaling_factors": batch["scaling_factor"],
+-            "prim_slab_atom_mask": batch["prim_slab_atom_pad_mask"],
+-            "ads_atom_mask": batch["ads_atom_pad_mask"],
++            # Masks must come from the sampling output: with dng the atom
++            # count is resampled inside forward (batch keeps the original,
++            # differently-shaped mask). NOTE: with dng and flow_samples > 1
++            # the mask is (B*n, max_n); epoch-end indexing assumes one mask
++            # row per val item, which holds for the current flow_samples=1.
++            "prim_slab_atom_mask": out.get("sampled_prim_slab_atom_mask", batch["prim_slab_atom_pad_mask"]),
++            "ads_atom_mask": out.get("sampled_ads_atom_mask", batch["ads_atom_pad_mask"]),
+         }
+         
+         # Use sampled_prim_slab_element when dng=True, ref_prim_slab_element when dng=False
+@@ -450,8 +533,27 @@
+         self.validation_step_outputs.append(return_dict)
+ 
+     def on_validation_epoch_end(self) -> None:
++        try:
++            self._run_validation_epoch_end()
++        finally:
++            # All ranks, all exit paths (early return, exceptions): release
++            # sampled outputs and reset metrics. rank>0 outputs are never
++            # consumed anywhere (no all_gather), so clearing them only fixes
++            # the DDP memory leak; on a single GPU this matches the previous
++            # behavior plus the formerly-skipped empty-epoch path.
++            self.validation_step_outputs.clear()
++            self.val_prim_match_rate.reset()
++            self.val_prim_rmsd.reset()
++            self.val_slab_match_rate.reset()
++            self.val_slab_rmsd.reset()
++            self.val_structural_validity.reset()
++            self.val_prim_structural_validity.reset()
++            self.val_structural_validity_per_sample.reset()
++            self.val_prim_structural_validity_per_sample.reset()
++
++    def _run_validation_epoch_end(self) -> None:
+         # NOTE: This hook is called on ALL ranks in DDP, but we only execute code on rank 0.
+-        # PyTorch Lightning will synchronize all ranks after this hook completes.
++        # Cleanup for every rank happens in on_validation_epoch_end's finally block.
+         if self.global_rank == 0:
+             # Filter out None
+             valid_outputs = [
+@@ -469,61 +571,51 @@
+             # Collate results from all batches
+             for batch_output in valid_outputs:
+                 # Reshape and move to cpu (prim_slab coords)
+-                sampled_prim_slab_coords = (
++                sampled_prim_slab_coords = to_numpy(
+                     rearrange(
+                         batch_output["sampled_prim_slab_coords"],
+                         "(b m) n c -> b m n c",
+                         m=n_samples,
+                     )
+-                    .cpu()
+-                    .numpy()
+                 )
+-                sampled_ads_coords = (
++                sampled_ads_coords = to_numpy(
+                     rearrange(
+                         batch_output["sampled_ads_coords"],
+                         "(b m) n c -> b m n c",
+                         m=n_samples,
+                     )
+-                    .cpu()
+-                    .numpy()
+                 )
+-                sampled_lattices = (
++                sampled_lattices = to_numpy(
+                     rearrange(
+                         batch_output["sampled_lattices"],
+                         "(b m) c -> b m c",
+                         m=n_samples,
+                     )
+-                    .cpu()
+-                    .numpy()
+                 )
+-                sampled_supercell_matrices = (
++                sampled_supercell_matrices = to_numpy(
+                     rearrange(
+                         batch_output["sampled_supercell_matrices"],
+                         "(b m) ... -> b m ...",
+                         m=n_samples,
+                     )
+-                    .cpu()
+-                    .numpy()
+                 )
+-                sampled_scaling_factors = (
++                sampled_scaling_factors = to_numpy(
+                     rearrange(
+                         batch_output["sampled_scaling_factors"],
+                         "(b m) -> b m",
+                         m=n_samples,
+                     )
+-                    .cpu()
+-                    .numpy()
+                 )
+ 
+-                true_prim_slab_coords = batch_output["true_prim_slab_coords"].cpu().numpy()
+-                true_ads_coords = batch_output["true_ads_coords"].cpu().numpy()
+-                true_lattices = batch_output["true_lattices"].cpu().numpy()
+-                true_supercells = batch_output["true_supercells"].cpu().numpy()
+-                true_scaling_factors = batch_output["true_scaling_factors"].cpu().numpy()
+-                prim_slab_atom_types = batch_output["prim_slab_atom_types"].cpu().numpy()
+-                ads_atom_types = batch_output["ads_atom_types"].cpu().numpy()
+-                prim_slab_atom_mask = batch_output["prim_slab_atom_mask"].cpu().numpy().astype(bool)
+-                ads_atom_mask = batch_output["ads_atom_mask"].cpu().numpy().astype(bool)
++                true_prim_slab_coords = to_numpy(batch_output["true_prim_slab_coords"])
++                true_ads_coords = to_numpy(batch_output["true_ads_coords"])
++                true_lattices = to_numpy(batch_output["true_lattices"])
++                true_supercells = to_numpy(batch_output["true_supercells"])
++                true_scaling_factors = to_numpy(batch_output["true_scaling_factors"])
++                prim_slab_atom_types = to_numpy(batch_output["prim_slab_atom_types"])
++                ads_atom_types = to_numpy(batch_output["ads_atom_types"])
++                prim_slab_atom_mask = to_numpy(batch_output["prim_slab_atom_mask"]).astype(bool)
++                ads_atom_mask = to_numpy(batch_output["ads_atom_mask"]).astype(bool)
+ 
+                 # Prepare tasks for each item in the batch
+                 batch_size = sampled_prim_slab_coords.shape[0]
+@@ -593,6 +685,7 @@
+             # Settings for parallel processing
+             timeout_seconds = self.validation_args["timeout"]
+             num_workers = self.validation_args["num_workers"]
++            max_consecutive_failures = int(self.validation_args.get("max_consecutive_failures", 3))
+ 
+             # Execute RMSD tasks only when dng=False (excluded when dng=True)
+             if not self.dng:
+@@ -607,28 +700,8 @@
+                         for task in prim_rmsd_tasks
+                     }
+ 
+-                    for future in tqdm(
+-                        future_map, 
+-                        desc="Prim RMSD matching", 
+-                        unit="struct",
+-                        total=len(prim_rmsd_tasks),
+-                        leave=False,
+-                    ):
+-                        try:
+-                            result = future.result(timeout=timeout_seconds)
+-                            prim_rmsd_results_per_item.append(result)
+-                        except PebbleTimeoutError:
+-                            future.cancel()
+-                            rank_zero_info(
+-                                f"| WARNING: A prim RMSD matching task timed out. Skipping."
+-                            )
+-                            prim_rmsd_results_per_item.append([None] * n_samples)
+-                        except Exception as e:
+-                            future.cancel()
+-                            rank_zero_info(
+-                                f"| WARNING: A prim RMSD task failed with an exception: {e}"
+-                            )
+-                            prim_rmsd_results_per_item.append([None] * n_samples)
++                    prim_rmsd_results_per_item = _collect_futures(future_map, "Prim RMSD matching", len(prim_rmsd_tasks), timeout_seconds,
++                                                     [None] * n_samples, max_consecutive_failures)
+                 
+                 rank_zero_info(f"| Prim RMSD computation completed.")
+ 
+@@ -652,28 +725,8 @@
+                         for task in slab_rmsd_tasks
+                     }
+ 
+-                    for future in tqdm(
+-                        future_map, 
+-                        desc="Slab RMSD matching", 
+-                        unit="struct",
+-                        total=len(slab_rmsd_tasks),
+-                        leave=False,
+-                    ):
+-                        try:
+-                            result = future.result(timeout=timeout_seconds)
+-                            slab_rmsd_results_per_item.append(result)
+-                        except PebbleTimeoutError:
+-                            future.cancel()
+-                            rank_zero_info(
+-                                f"| WARNING: A slab RMSD task timed out. Skipping."
+-                            )
+-                            slab_rmsd_results_per_item.append([None] * n_samples)
+-                        except Exception as e:
+-                            future.cancel()
+-                            rank_zero_info(
+-                                f"| WARNING: A slab RMSD task failed with an exception: {e}"
+-                            )
+-                            slab_rmsd_results_per_item.append([None] * n_samples)
++                    slab_rmsd_results_per_item = _collect_futures(future_map, "Slab RMSD matching", len(slab_rmsd_tasks), timeout_seconds,
++                                                     [None] * n_samples, max_consecutive_failures)
+                 
+                 rank_zero_info(f"| Slab RMSD computation completed.")
+ 
+@@ -697,28 +750,8 @@
+                     for task in prim_validity_tasks
+                 }
+ 
+-                for future in tqdm(
+-                    future_map, 
+-                    desc="Prim structural validity", 
+-                    unit="struct",
+-                    total=len(prim_validity_tasks),
+-                    leave=False,
+-                ):
+-                    try:
+-                        result = future.result(timeout=timeout_seconds)
+-                        prim_validity_results_per_item.append(result)
+-                    except PebbleTimeoutError:
+-                        future.cancel()
+-                        rank_zero_info(
+-                            f"| WARNING: A prim structural validity task timed out. Skipping."
+-                        )
+-                        prim_validity_results_per_item.append([False] * n_samples)
+-                    except Exception as e:
+-                        future.cancel()
+-                        rank_zero_info(
+-                            f"| WARNING: A prim validity task failed with an exception: {e}"
+-                        )
+-                        prim_validity_results_per_item.append([False] * n_samples)
++                prim_validity_results_per_item = _collect_futures(future_map, "Prim structural validity", len(prim_validity_tasks), timeout_seconds,
++                                                 [False] * n_samples, max_consecutive_failures)
+             
+             rank_zero_info(f"| Prim structural validity computation completed.")
+ 
+@@ -729,6 +762,8 @@
+                     self.val_prim_structural_validity.update(1.0)
+                 else:
+                     self.val_prim_structural_validity.update(0.0)
++                for sample_valid in result_list:
++                    self.val_prim_structural_validity_per_sample.update(1.0 if sample_valid else 0.0)
+ 
+             # Execute slab structural validity tasks in parallel (always computed)
+             rank_zero_info(f"| Computing slab structural validity for {len(slab_validity_tasks)} structures (workers={num_workers})...")
+@@ -741,28 +776,8 @@
+                     for task in slab_validity_tasks
+                 }
+ 
+-                for future in tqdm(
+-                    future_map, 
+-                    desc="Slab structural validity", 
+-                    unit="struct",
+-                    total=len(slab_validity_tasks),
+-                    leave=False,
+-                ):
+-                    try:
+-                        result = future.result(timeout=timeout_seconds)
+-                        slab_validity_results_per_item.append(result)
+-                    except PebbleTimeoutError:
+-                        future.cancel()
+-                        rank_zero_info(
+-                            f"| WARNING: A slab structural validity task timed out. Skipping."
+-                        )
+-                        slab_validity_results_per_item.append([False] * n_samples)
+-                    except Exception as e:
+-                        future.cancel()
+-                        rank_zero_info(
+-                            f"| WARNING: A slab validity task failed with an exception: {e}"
+-                        )
+-                        slab_validity_results_per_item.append([False] * n_samples)
++                slab_validity_results_per_item = _collect_futures(future_map, "Slab structural validity", len(slab_validity_tasks), timeout_seconds,
++                                                 [False] * n_samples, max_consecutive_failures)
+             
+             rank_zero_info(f"| Slab structural validity computation completed.")
+ 
+@@ -773,6 +788,8 @@
+                     self.val_structural_validity.update(1.0)
+                 else:
+                     self.val_structural_validity.update(0.0)
++                for sample_valid in result_list:
++                    self.val_structural_validity_per_sample.update(1.0 if sample_valid else 0.0)
+ 
+             # Log aggregated metrics
+             # Primitive slab RMSD (only when dng=False, as RMSD is not computed when dng=True)
+@@ -800,7 +817,7 @@
+                 self.val_prim_structural_validity.compute() if self.val_prim_structural_validity.update_count > 0 else float("nan"),
+                 rank_zero_only=True,
+             )
+-            
++
+             # Log slab structural validity
+             self.log(
+                 "val/structural_validity_rate",
+@@ -808,14 +825,21 @@
+                 rank_zero_only=True,
+             )
+ 
+-            # Reset metrics for next epoch
+-            self.val_prim_match_rate.reset()
+-            self.val_prim_rmsd.reset()
+-            self.val_slab_match_rate.reset()
+-            self.val_slab_rmsd.reset()
+-            self.val_structural_validity.reset()
+-            self.val_prim_structural_validity.reset()
+-            self.validation_step_outputs.clear()  # free memory
++            # Per-sample variants (comparable to save_samples.py validity_rate;
++            # identical to the keys above when flow_samples == 1)
++            self.log(
++                "val/prim_structural_validity_rate_per_sample",
++                self.val_prim_structural_validity_per_sample.compute() if self.val_prim_structural_validity_per_sample.update_count > 0 else float("nan"),
++                rank_zero_only=True,
++            )
++            self.log(
++                "val/structural_validity_rate_per_sample",
++                self.val_structural_validity_per_sample.compute() if self.val_structural_validity_per_sample.update_count > 0 else float("nan"),
++                rank_zero_only=True,
++            )
++
++            # Metric reset + validation_step_outputs.clear() happen for ALL
++            # ranks in on_validation_epoch_end's finally block.
+ 
+     def test_step(self, batch: dict[str, torch.Tensor], batch_idx: int) -> None:
+         """Test step - same as validation step."""
+@@ -846,10 +870,13 @@
+                 "generated_lattices": out["sampled_lattice"],
+                 "generated_supercell_matrices": out["sampled_supercell_matrix"],
+                 "generated_scaling_factors": out["sampled_scaling_factor"],
+-                "prim_slab_atom_types": batch["ref_prim_slab_element"],
++                # dng generates the elements (and resamples the atom count);
++                # returning the reference elements would silently mislabel the
++                # generated structures.
++                "prim_slab_atom_types": out.get("sampled_prim_slab_element") if self.dng else batch["ref_prim_slab_element"],
+                 "ads_atom_types": batch["ref_ads_element"],
+-                "prim_slab_atom_mask": batch["prim_slab_atom_pad_mask"],
+-                "ads_atom_mask": batch["ads_atom_pad_mask"],
++                "prim_slab_atom_mask": out.get("sampled_prim_slab_atom_mask", batch["prim_slab_atom_pad_mask"]),
++                "ads_atom_mask": out.get("sampled_ads_atom_mask", batch["ads_atom_pad_mask"]),
+                 "tags": batch.get("tags", None),  # TODO: May change feature name
+             }
+ 
+@@ -887,23 +914,22 @@
+             lr=self.training_args["lr"],
+             weight_decay=self.training_args["weight_decay"],
+         )
+-        
+-        # Learning rate scheduler with warm up only
++
+         warmup_steps = self.training_args.get("warmup_steps", 10000)
+-        
+-        # Linear warm up scheduler (lr increases from lr*0.01 to lr, then stays constant)
++
++        # Linear warm-up (lr*0.01 -> lr over warmup_steps), then constant
+         scheduler = torch.optim.lr_scheduler.LinearLR(
+-            optimizer, 
+-            start_factor=0.01, 
+-            end_factor=1.0,  
++            optimizer,
++            start_factor=0.01,
++            end_factor=1.0,
+             total_iters=warmup_steps
+         )
+-        
++
+         return {
+             "optimizer": optimizer,
+             "lr_scheduler": {
+                 "scheduler": scheduler,
+-                "interval": "step",  # Update lr at every step
++                "interval": "step",
+                 "frequency": 1,
+             }
+         }
+@@ -919,24 +945,3 @@
+ 
+         """
+         return []
+-
+-    def on_train_start(self) -> None:
+-
+-        new_lr = self.training_args["lr"] 
+-        
+-        if self.global_rank == 0:
+-            rank_zero_info(f"| [OVERRIDE] Resetting Learning Rate to {new_lr} at step {self.global_step}")
+-
+-        if self.trainer.optimizers:
+-            for opt in self.trainer.optimizers:
+-                for param_group in opt.param_groups:
+-                    param_group["lr"] = new_lr
+-                    if "initial_lr" in param_group:
+-                        param_group["initial_lr"] = new_lr
+-
+-        if self.trainer.lr_scheduler_configs:
+-            for config in self.trainer.lr_scheduler_configs:
+-                scheduler = config.scheduler
+-                
+-                if hasattr(scheduler, "base_lrs"):
+-                    scheduler.base_lrs = [new_lr] * len(scheduler.base_lrs)
+\ No newline at end of file
+diff -ruN a/src/module/flow.py b/src/module/flow.py
+--- a/src/module/flow.py	2026-04-16 14:37:48.000000000 +0900
++++ b/src/module/flow.py	2026-12-12 00:47:12.561458987 +0900
+@@ -13,10 +13,28 @@
+     NUM_ELEMENTS,
+     MASK_TOKEN_INDEX,
+     NUM_ELEMENTS_WITH_MASK,
++    lattice_params_to_matrix_torch,
+ )
+ from src.models.utils import LinearNoBias, center_random_augmentation, default, smooth_lddt_loss
+ 
+ 
++def host_element_prompt(n_atoms, max_n, frac, host):
++    """Element prompt for `AtomFlowMatching.sample(elem_prompt=...)`: (len(n_atoms), max_n) long, -1 = free.
++    Sample i (n_i real atoms, a prefix of max_n) fixes its first k_i = floor(frac * n_i + 0.5) atoms (the model is
++    permutation-equivariant, so which ones does not matter) to the host elements host = {Z: weight}, split by weight with
++    largest-remainder rounding; remainder ties rotate with i, so no host is favoured on average (no RNG)."""
++    zs, tot = list(host), float(sum(host.values()))
++    out = torch.full((len(n_atoms), max_n), -1, dtype=torch.long)
++    for i, n in enumerate(n_atoms):
++        k = int(frac * n + 0.5)
++        q = [k * host[z] / tot for z in zs]
++        c = [int(x) for x in q]
++        for j in sorted(range(len(zs)), key=lambda j: (c[j] - q[j], (j - i) % len(zs)))[: k - sum(c)]:
++            c[j] += 1
++        out[i, :k] = torch.tensor([z for z, m in zip(zs, c) for _ in range(m)], dtype=torch.long)
++    return out
++
++
+ class FlowModule(nn.Module):
+     """
+     Flow model that jointly processes primitive slab and adsorbate atoms.
+@@ -42,7 +60,9 @@
+         activation_checkpointing=False,
+         dng: bool = False,
+         use_energy_cond: bool = False,
+-        **kwargs,
++        energy_mean: float = 0.0,
++        energy_std: float = 1.0,
++        **kwargs,   # absorbs retired hparams stored in old checkpoints
+     ):
+         super().__init__()
+ 
+@@ -56,6 +76,8 @@
+             activation_checkpointing=activation_checkpointing,
+             dng=dng,
+             use_energy_cond=use_energy_cond,
++            energy_mean=energy_mean,
++            energy_std=energy_std,
+         )
+         self.atom_to_token_trans = nn.Sequential(
+             LinearNoBias(atom_s, token_s), nn.ReLU()
+@@ -69,6 +91,8 @@
+             attention_impl=attention_impl,
+             activation_checkpointing=activation_checkpointing,
+             use_energy_cond=use_energy_cond,
++            energy_mean=energy_mean,
++            energy_std=energy_std,
+         )
+         self.token_to_atom_trans = nn.Sequential(
+             LinearNoBias(token_s, atom_s), nn.ReLU()
+@@ -83,11 +107,13 @@
+             activation_checkpointing=activation_checkpointing,
+             dng=dng,
+             use_energy_cond=use_energy_cond,
++            energy_mean=energy_mean,
++            energy_std=energy_std,
+         )
+         self.dng = dng
+ 
+     def _aggregate_atoms_to_tokens(self, atom_feats, atom_to_token, multiplicity=1):
+-        atom_to_token = atom_to_token.float()
++        atom_to_token = atom_to_token.to(device=atom_feats.device, dtype=atom_feats.dtype)
+         atom_to_token = atom_to_token.repeat_interleave(multiplicity, 0)
+         atom_to_token_mean = atom_to_token / (
+             atom_to_token.sum(dim=1, keepdim=True) + 1e-6
+@@ -96,6 +122,7 @@
+         return token_feats
+ 
+     def _broadcast_tokens_to_atoms(self, token_feats, atom_to_token, multiplicity=1):
++        atom_to_token = atom_to_token.to(device=token_feats.device, dtype=token_feats.dtype)
+         atom_to_token = atom_to_token.repeat_interleave(multiplicity, 0)
+         atom_feats = torch.bmm(atom_to_token, token_feats)
+         return atom_feats
+@@ -215,6 +242,8 @@
+         num_sampling_steps: int = 16,
+         coordinate_augmentation: bool = True,
+         synchronize_timesteps: bool = False,
++        cfg_dropout_prob: float = 0.0,
++        guidance_scale: float = 1.0,
+         compile_model: bool = False,
+         dng: bool = False,
+         **kwargs: dict,
+@@ -235,12 +264,232 @@
+         self.num_sampling_steps = num_sampling_steps
+         self.coordinate_augmentation = coordinate_augmentation
+         self.synchronize_timesteps = synchronize_timesteps
++        self.cfg_dropout_prob = cfg_dropout_prob
++        self.guidance_scale = guidance_scale
+         self.dng = dng
+ 
+     @property
+     def device(self):
+         return next(self.flow_model.parameters()).device
+ 
++    @staticmethod
++    def _periodic_pair_distances(coords: torch.Tensor, lattice_params: torch.Tensor) -> torch.Tensor:
++        """Pair distances under minimum-image convention for row-vector cells."""
++        with torch.amp.autocast(device_type=coords.device.type, enabled=False):
++            coords_f = coords.float()
++            lattice_params_f = lattice_params.float()
++            cell = lattice_params_to_matrix_torch(
++                lattice_params_f[:, :3], lattice_params_f[:, 3:]
++            )
++            inv_cell = torch.linalg.pinv(cell)
++            frac = torch.bmm(coords_f, inv_cell)
++            frac_diff = frac[:, :, None, :] - frac[:, None, :, :]
++            frac_diff = frac_diff - torch.round(frac_diff)
++            cart_diff = torch.einsum("bijn,bnk->bijk", frac_diff, cell)
++            return torch.sqrt((cart_diff * cart_diff).sum(dim=-1) + 1e-8)
++
++    @staticmethod
++    def _masked_huber(diff: torch.Tensor, beta: float = 0.2) -> torch.Tensor:
++        abs_diff = diff.abs()
++        return torch.where(abs_diff < beta, 0.5 * diff * diff / beta, abs_diff - 0.5 * beta)
++
++    def _prim_slab_neighbor_losses(
++        self,
++        pred_coords: torch.Tensor,
++        true_coords: torch.Tensor,
++        pred_lattice: torch.Tensor,
++        true_lattice: torch.Tensor,
++        atom_mask: torch.Tensor,
++        neighbor_cutoff: float = 4.0,
++        neighbor_loss_type: str = "huber",
++        repulsion_min_dist: float = 0.7,
++    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
++        """Local primitive-slab geometry losses in raw Cartesian Angstrom space."""
++        true_dists = self._periodic_pair_distances(true_coords, true_lattice)
++        pred_dists = self._periodic_pair_distances(pred_coords, pred_lattice)
++
++        pair_mask = atom_mask[:, :, None].bool() & atom_mask[:, None, :].bool()
++        n_atoms = atom_mask.shape[1]
++        eye = torch.eye(n_atoms, device=atom_mask.device, dtype=torch.bool).unsqueeze(0)
++        pair_mask = pair_mask & ~eye
++
++        edge_mask = pair_mask & (true_dists <= neighbor_cutoff)
++        diff = pred_dists - true_dists
++        if neighbor_loss_type == "l1":
++            pair_loss = diff.abs()
++        elif neighbor_loss_type == "l2":
++            pair_loss = diff * diff
++        elif neighbor_loss_type == "huber":
++            pair_loss = self._masked_huber(diff)
++        else:
++            raise ValueError(f"Unsupported prim_slab_neighbor_loss_type: {neighbor_loss_type}")
++
++        edge_count = edge_mask.float().sum(dim=(1, 2))
++        neighbor_loss = (pair_loss * edge_mask.float()).sum(dim=(1, 2)) / (edge_count + 1e-8)
++        neighbor_loss = torch.where(edge_count > 0, neighbor_loss, torch.zeros_like(neighbor_loss))
++
++        repulsion = F.relu(repulsion_min_dist - pred_dists).pow(2)
++        pair_count = pair_mask.float().sum(dim=(1, 2))
++        repulsion_loss = (repulsion * pair_mask.float()).sum(dim=(1, 2)) / (pair_count + 1e-8)
++        repulsion_loss = torch.where(pair_count > 0, repulsion_loss, torch.zeros_like(repulsion_loss))
++
++        return neighbor_loss, repulsion_loss, edge_count
++
++    def _make_unconditional_kwargs(self, network_condition_kwargs: dict) -> dict:
++        """Return kwargs with energy dropped to NaN for CFG unconditional pass."""
++        feats = network_condition_kwargs.get("feats")
++        if feats is None or "ref_energy" not in feats:
++            return network_condition_kwargs
++
++        uncond_feats = {**feats}
++        uncond_feats["ref_energy"] = torch.full_like(
++            feats["ref_energy"], float("nan"), dtype=torch.float
++        )
++        if "ref_energy_mask" in feats:
++            uncond_feats["ref_energy_mask"] = torch.zeros_like(
++                feats["ref_energy_mask"], dtype=torch.bool
++            )
++
++        return {**network_condition_kwargs, "feats": uncond_feats}
++
++    @staticmethod
++    def _cfg_mix(uncond: torch.Tensor, cond: torch.Tensor, guidance_scale: float) -> torch.Tensor:
++        return uncond + guidance_scale * (cond - uncond)
++
++    @staticmethod
++    def pg_repel_probs(probs, element_t, elem_edit_mask, alpha, sigma=1.0, feature="count", host_class=None):
++        """Particle guidance (Corso et al., ICLR 2024, arXiv 2310.13102) for the DISCRETE element channel.
++
++        probs (B, N, C): x_1 sampling probabilities (class k <-> Z = k+1). element_t (B, N): current tokens,
++        MASK_TOKEN_INDEX for still-masked sites. elem_edit_mask (B, N): regenerated sites.
++        h_i (B, C) = expected dopant composition of particle i over its edit sites (committed -> one-hot,
++        masked -> probs). k(h_i, h_j) = exp(-|h_i-h_j|^2 / 2 sigma^2). Committing element e at one more site of
++        particle i moves h_i by g_i(e)*1_e with g = 1 ("count": stoichiometry) or g = 1 - h_i[e] ("presence":
++        h_i[e] = P(e appears at >= 1 site), so distinctness is about WHICH species appear).
++            Delta_i(e) = mean_{j != i} [ k(h_i + g*1_e, h_j) - k(h_i, h_j) ]        in [-1, 1]
++        and on masked edit sites  probs <- probs * exp(-alpha * Delta_i)  with the total non-host mass of each
++        site preserved (host class: Delta = 0 and its probability untouched), so PG only redistributes AMONG
++        dopant species and never changes the dopant/host ratio. Rate-matrix reading: R~(x->y) = R(x->y) Phi(y)/Phi(x),
++        Phi = exp(-alpha sum_{i<j} k) (Nisonoff et al. 2024). No RNG use: alpha <= 0 returns `probs` unchanged.
++        ponytail: Delta is per particle (shared by all its sites); the per-site self-mass correction h_i - p_{i,s}
++        is skipped (second order for ~10 edit sites).
++        """
++        if alpha is None or alpha <= 0.0:
++            return probs
++        if feature not in ("count", "presence"):
++            raise ValueError(f"pg_feature must be 'count' or 'presence', got {feature}")
++        B, N, C = probs.shape
++        edit = elem_edit_mask.bool()
++        masked = edit & (element_t == MASK_TOKEN_INDEX)
++        committed = edit & ~masked
++        onehot = F.one_hot((element_t - 1).clamp(min=0, max=C - 1), C).to(probs.dtype) * committed.unsqueeze(-1)
++        site = torch.where(masked.unsqueeze(-1), probs, onehot) * edit.unsqueeze(-1)          # (B, N, C)
++        if feature == "count":
++            h = site.sum(dim=1)
++            g = torch.ones_like(h)
++        else:
++            h = 1.0 - torch.exp(torch.log1p(-site.clamp(max=1.0 - 1e-6)).sum(dim=1))          # P(e appears)
++            g = 1.0 - h
++        nonhost = torch.ones_like(h, dtype=torch.bool)
++        if host_class is not None:
++            rows = torch.arange(B, device=probs.device)
++            h = h.clone()
++            g = g.clone()
++            h[rows, host_class] = 0.0
++            g[rows, host_class] = 0.0                       # host: no repulsion signal (Delta = 0)
++            nonhost[rows, host_class] = False
++        two_s2 = 2.0 * float(sigma) ** 2
++        D = h.unsqueeze(1) - h.unsqueeze(0)                                                     # (B, B, C) h_i - h_j
++        K = torch.exp(-(D ** 2).sum(-1) / two_s2)                                               # (B, B)
++        K = K * (1.0 - torch.eye(B, device=probs.device, dtype=probs.dtype))                    # j != i
++        gi = g.unsqueeze(1)                                                                     # (B, 1, C)
++        delta = (K.unsqueeze(-1) * (torch.exp(-(2.0 * gi * D + gi ** 2) / two_s2) - 1.0)).sum(dim=1)
++        delta = delta / max(B - 1, 1)                                                           # mean over j
++        w = torch.exp(-float(alpha) * delta).unsqueeze(1)                                       # (B, 1, C)
++        tilted = probs * w
++        nh = nonhost.unsqueeze(1)                                                               # (B, 1, C)
++        mass_old = (probs * nh).sum(-1, keepdim=True)
++        mass_new = (tilted * nh).sum(-1, keepdim=True).clamp_min(1e-12)
++        new = torch.where(nh, tilted * mass_old / mass_new, probs)
++        return torch.where(masked.unsqueeze(-1), new, probs)
++
++    @staticmethod
++    def _time_broadcast(time: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
++        view_shape = (time.shape[0],) + (1,) * (target.ndim - 1)
++        return time.reshape(view_shape)
++
++    def _prepare_time_tensor(self, time, batch: int, device: torch.device) -> torch.Tensor:
++        if isinstance(time, float):
++            return torch.full((batch,), time, device=device)
++        if not isinstance(time, torch.Tensor):
++            return torch.full((batch,), float(time), device=device)
++        time = time.to(device=device, dtype=torch.float)
++        if time.ndim == 0:
++            return time.expand(batch)
++        if time.shape[0] == 1 and batch != 1:
++            return time.expand(batch)
++        if time.shape[0] != batch:
++            raise ValueError(f"time batch mismatch: got {time.shape[0]}, expected {batch}")
++        return time
++
++    def _expand_energy_condition(
++        self,
++        energy: Optional[torch.Tensor],
++        batch_size: int,
++        device: torch.device,
++    ) -> Optional[torch.Tensor]:
++        if energy is None:
++            return None
++        energy = torch.as_tensor(energy, device=device, dtype=torch.float)
++        if energy.ndim == 0:
++            return energy.expand(batch_size).contiguous()
++        if energy.shape[0] == 1 and batch_size != 1:
++            return energy.expand(batch_size).contiguous()
++        if energy.shape[0] != batch_size:
++            raise ValueError(f"energy batch mismatch: got {energy.shape[0]}, expected {batch_size}")
++        return energy.contiguous()
++
++    def _condition_feats_from_energy(
++        self,
++        feats: dict,
++        batch_size: int,
++        device: torch.device,
++        energy: Optional[torch.Tensor] = None,
++        use_existing: bool = False,
++    ) -> dict:
++        cond_feats = {**feats}
++        expanded_energy = self._expand_energy_condition(energy, batch_size, device)
++        if expanded_energy is None and use_existing and "ref_energy" in feats:
++            expanded_energy = self._expand_energy_condition(feats["ref_energy"], batch_size, device)
++
++        if expanded_energy is None:
++            expanded_energy = torch.full((batch_size,), float("nan"), device=device, dtype=torch.float)
++            energy_mask = torch.zeros((batch_size,), device=device, dtype=torch.bool)
++        else:
++            expanded_energy = expanded_energy.to(device=device, dtype=torch.float)
++            if energy is None and use_existing and "ref_energy_mask" in feats:
++                energy_mask = feats["ref_energy_mask"].to(device=device, dtype=torch.bool)
++                if energy_mask.ndim == 0:
++                    energy_mask = energy_mask.expand(batch_size)
++                elif energy_mask.shape[0] == 1 and batch_size != 1:
++                    energy_mask = energy_mask.expand(batch_size)
++                elif energy_mask.shape[0] != batch_size:
++                    raise ValueError(
++                        f"ref_energy_mask batch mismatch: got {energy_mask.shape[0]}, expected {batch_size}"
++                    )
++                energy_mask = energy_mask & torch.isfinite(expanded_energy)
++            else:
++                energy_mask = torch.isfinite(expanded_energy)
++            expanded_energy = torch.where(
++                energy_mask,
++                expanded_energy,
++                torch.full_like(expanded_energy, float("nan")),
++            )
++
++        cond_feats["ref_energy"] = expanded_energy
++        cond_feats["ref_energy_mask"] = energy_mask
++        return cond_feats
++
+     def preconditioned_network_forward(
+         self,
+         noised_prim_slab_coords,
+@@ -355,6 +604,18 @@
+         prim_slab_mask = feats["prim_slab_atom_pad_mask"]
+         ads_mask = feats["ads_atom_pad_mask"]
+ 
++        if self.cfg_dropout_prob > 0.0 and self.training and "ref_energy" in feats:
++            drop_mask = torch.rand(batch_size, device=self.device) < self.cfg_dropout_prob
++            if drop_mask.any():
++                feats = {**feats}
++                ref_energy = feats["ref_energy"].clone()
++                ref_energy[drop_mask] = float("nan")
++                feats["ref_energy"] = ref_energy
++                if "ref_energy_mask" in feats:
++                    ref_energy_mask = feats["ref_energy_mask"].clone()
++                    ref_energy_mask[drop_mask] = False
++                    feats["ref_energy_mask"] = ref_energy_mask
++
+         # Sample timesteps
+         if self.synchronize_timesteps:
+             times = torch.rand(batch_size, device=self.device).repeat_interleave(
+@@ -476,7 +737,7 @@
+         
+         return out_dict
+ 
+-    def compute_loss(self, feats, out_dict, multiplicity=1, loss_type: str = "l2", flow_loss_type: str = "v_loss") -> tuple[dict, dict]:
++    def compute_loss(self, feats, out_dict, multiplicity=1, loss_type: str = "l2", flow_loss_type: str = "v_loss", prim_slab_neighbor_cutoff: float = 4.0, prim_slab_neighbor_loss_type: str = "huber", prim_slab_repulsion_min_dist: float = 0.7, compute_prim_slab_neighbor_losses: bool = True) -> tuple[dict, dict]:
+         """Compute losses for prim_slab coords, adsorbate center, adsorbate relative positions, lattice, supercell matrix, and scaling factor.
+ 
+         Args:
+@@ -591,10 +852,31 @@
+             "supercell_matrix_loss": supercell_loss,
+             "scaling_factor_loss": scaling_factor_loss,
+         }
++
++        # Local primitive-slab geometry losses use x1 coordinates even for v_loss training.
++        # Skipped when both aux-loss weights are 0: the B x N x N periodic pair-distance
++        # matrices (incl. pinv) are pure overhead in that case.
++        prim_slab_neighbor_edge_count = None
++        if compute_prim_slab_neighbor_losses:
++            prim_slab_neighbor_distance_loss, prim_slab_repulsion_loss, prim_slab_neighbor_edge_count = self._prim_slab_neighbor_losses(
++                pred_coords=out_dict["denoised_prim_slab_coords"],
++                true_coords=out_dict["aligned_true_prim_slab_coords"],
++                pred_lattice=out_dict["denoised_lattice"],
++                true_lattice=out_dict["aligned_true_lattice"],
++                atom_mask=prim_slab_mask,
++                neighbor_cutoff=prim_slab_neighbor_cutoff,
++                neighbor_loss_type=prim_slab_neighbor_loss_type,
++                repulsion_min_dist=prim_slab_repulsion_min_dist,
++            )
++            loss_dict["prim_slab_neighbor_distance_loss"] = prim_slab_neighbor_distance_loss
++            loss_dict["prim_slab_repulsion_loss"] = prim_slab_repulsion_loss
+         
+         check_dict = {}
+         with torch.no_grad():
+-            current_det = torch.det(torch.round(out_dict["denoised_supercell_matrix"]))
++            # CUDA determinant kernels do not support BF16; this is a tiny logging tensor.
++            with torch.amp.autocast("cuda", enabled=False):
++                rounded_supercell = torch.round(out_dict["denoised_supercell_matrix"]).float()
++                current_det = torch.linalg.det(rounded_supercell)
+             check_dict["supercell_matrix_det_min"] = current_det.min()
+             
+             invalid_ratio = (current_det < 0.0).float().mean()
+@@ -602,6 +884,8 @@
+             
+             cosine_reg = (1 - torch.cos(2 * torch.pi * out_dict["denoised_supercell_matrix"])).mean(dim=(1, 2))
+             check_dict["supercell_matrix_cosine_reg"] = cosine_reg
++            if prim_slab_neighbor_edge_count is not None:
++                check_dict["prim_slab_neighbor_edge_count"] = prim_slab_neighbor_edge_count
+ 
+             true_ads_center_x1 = out_dict["aligned_true_ads_center"]
+             true_ads_rel_pos_x1 = out_dict["aligned_true_ads_rel_pos"]
+@@ -660,12 +944,28 @@
+         center_coords: bool = True,
+         refine_final: bool = False,
+         return_trajectory: bool = False,
++        guidance_scale: float | None = None,
++        pg_alpha: float = 0.0,
++        pg_sigma: float = 1.0,
++        pg_feature: str = "count",
++        pg_host_z: Optional[int] = None,
++        elem_prompt: Optional[torch.Tensor] = None,
++        cfg_skip: tuple = (),
+         # The following arguments are passed directly to the model
+         **network_condition_kwargs,
+     ):
+         """
+         Performs sampling from the learned flow ODE for prim_slab coords, adsorbate center, adsorbate relative positions, lattice, supercell matrix, and scaling factor.
+ 
++        pg_alpha > 0: particle guidance on the element unmasking draws (same `pg_repel_probs` as `edit`; every real
++        atom is an edit site; pg_host_z = atomic number excluded from the repulsion). PG uses no RNG.
++        elem_prompt (B*mult, N) long (dng only): token (= Z) > 0 on a real atom fixes that element, <= 0 = free
++        (`host_element_prompt`). Fixed tokens are set at t = 0 and never re-sampled; CFG mixing and PG only touch the
++        logits of MASK sites.
++        cfg_skip: channels that take the conditional prediction without CFG extrapolation, any of 'supercell',
++        'lattice', 'scaling', 'coords' (prim slab coordinates), 'ads' (adsorbate center + relative positions).
++        All five = the edit setting geom_guidance_scale 1.0 (CFG on the element channel only).
++
+         Parameters
+         ----------
+         prim_slab_atom_mask : torch.Tensor
+@@ -693,6 +993,14 @@
+ 
+         ### Setup and initialize
+         num_steps = default(num_sampling_steps, self.num_sampling_steps)
++        guidance_scale = self.guidance_scale if guidance_scale is None else guidance_scale
++        if not set(cfg_skip) <= {"supercell", "lattice", "scaling", "coords", "ads"}:
++            raise ValueError(f"cfg_skip must be among supercell / lattice / scaling / coords / ads, got {cfg_skip}")
++        if refine_final and self.dng:
++            # _refine_step unpacks the 6-tuple non-dng network output (and
++            # ignores CFG); with dng the forward returns 7 values. Guard until
++            # the refine path actually supports dng.
++            raise ValueError("refine_final=True is not supported with dng=True")
+         # When dng=True and multiplicity > 1, masks and feats are already expanded in effcat_module.py
+         # Check if masks are already expanded by checking if both masks have the same batch size
+         # (which would be batch_size * multiplicity if already expanded)
+@@ -715,6 +1023,34 @@
+         # Update network_condition_kwargs to use flow_model_multiplicity if feats are already expanded
+         # Create a copy to avoid modifying the original
+         network_condition_kwargs = {**network_condition_kwargs, "multiplicity": flow_model_multiplicity}
++        use_cfg_guidance = (
++            guidance_scale != 1.0
++            and "feats" in network_condition_kwargs
++            and "ref_energy" in network_condition_kwargs["feats"]
++        )
++        uncond_network_condition_kwargs = (
++            self._make_unconditional_kwargs(network_condition_kwargs)
++            if use_cfg_guidance
++            else None
++        )
++        pg_alpha = float(pg_alpha or 0.0)
++        pg_host_class = None
++        if pg_alpha > 0.0:
++            if not self.dng:
++                raise ValueError("pg_alpha > 0 requires a dng checkpoint (element channel)")
++            if pg_host_z is not None:
++                pg_host_class = torch.full((batch_size,), int(pg_host_z) - 1, dtype=torch.long, device=self.device)
++        fixed, pg_mask = None, prim_slab_atom_mask
++        if elem_prompt is not None:
++            if not self.dng:
++                raise ValueError("elem_prompt requires a dng checkpoint (element channel)")
++            elem_prompt = elem_prompt.to(device=self.device, dtype=torch.long)
++            if elem_prompt.shape != prim_slab_atom_mask.shape:
++                raise ValueError(f"elem_prompt {tuple(elem_prompt.shape)} != atom mask {tuple(prim_slab_atom_mask.shape)}")
++            fixed = elem_prompt > MASK_TOKEN_INDEX
++            if (fixed & ~prim_slab_atom_mask.bool()).any():
++                raise ValueError("elem_prompt fixes a padding atom")
++            pg_mask = prim_slab_atom_mask.bool() & ~fixed
+ 
+         # Dummy data dict for correct sampling shape
+         sampler_data = {
+@@ -746,6 +1082,8 @@
+                 dtype=torch.long,
+                 device=self.device
+             )  # (B*mult, N) integer tensor, all MASK
++            if fixed is not None:
++                prim_slab_element_t = torch.where(fixed, elem_prompt, prim_slab_element_t)   # prompt: unmasked at t = 0
+         else:
+             prim_slab_element_t = None
+ 
+@@ -786,6 +1124,41 @@
+                     network_condition_kwargs=network_condition_kwargs,
+                     noised_prim_slab_element=prim_slab_element_t,
+                 )
++                if use_cfg_guidance:
++                    uncond_pred = self.preconditioned_network_forward(
++                        noised_prim_slab_coords=prim_slab_coords_t,
++                        noised_ads_center=ads_center_t,
++                        noised_ads_rel_pos=ads_rel_pos_t,
++                        noised_lattice=lattice_t,
++                        noised_supercell_matrix=supercell_matrix_t,
++                        noised_scaling_factor=scaling_factor_t,
++                        time=t.item(),
++                        training=False,
++                        network_condition_kwargs=uncond_network_condition_kwargs,
++                        noised_prim_slab_element=prim_slab_element_t,
++                    )
++                    (
++                        uncond_prim_slab_coords_1,
++                        uncond_ads_center_1,
++                        uncond_ads_rel_pos_1,
++                        uncond_lattice_1,
++                        uncond_supercell_matrix_1,
++                        uncond_scaling_factor_1,
++                        uncond_element_1,
++                    ) = uncond_pred
++                    if "coords" not in cfg_skip:
++                        pred_prim_slab_coords_1 = self._cfg_mix(uncond_prim_slab_coords_1, pred_prim_slab_coords_1, guidance_scale)
++                    if "ads" not in cfg_skip:
++                        pred_ads_center_1 = self._cfg_mix(uncond_ads_center_1, pred_ads_center_1, guidance_scale)
++                    if "ads" not in cfg_skip:
++                        pred_ads_rel_pos_1 = self._cfg_mix(uncond_ads_rel_pos_1, pred_ads_rel_pos_1, guidance_scale)
++                    if "lattice" not in cfg_skip:
++                        pred_lattice_1 = self._cfg_mix(uncond_lattice_1, pred_lattice_1, guidance_scale)
++                    if "supercell" not in cfg_skip:
++                        pred_supercell_matrix_1 = self._cfg_mix(uncond_supercell_matrix_1, pred_supercell_matrix_1, guidance_scale)
++                    if "scaling" not in cfg_skip:
++                        pred_scaling_factor_1 = self._cfg_mix(uncond_scaling_factor_1, pred_scaling_factor_1, guidance_scale)
++                    pred_element_1 = self._cfg_mix(uncond_element_1, pred_element_1, guidance_scale)
+             else:
+                 pred_prim_slab_coords_1, pred_ads_center_1, pred_ads_rel_pos_1, pred_lattice_1, pred_supercell_matrix_1, pred_scaling_factor_1 = self.preconditioned_network_forward(
+                     noised_prim_slab_coords=prim_slab_coords_t,
+@@ -798,6 +1171,38 @@
+                     training=False,
+                     network_condition_kwargs=network_condition_kwargs,
+                 )
++                if use_cfg_guidance:
++                    uncond_pred = self.preconditioned_network_forward(
++                        noised_prim_slab_coords=prim_slab_coords_t,
++                        noised_ads_center=ads_center_t,
++                        noised_ads_rel_pos=ads_rel_pos_t,
++                        noised_lattice=lattice_t,
++                        noised_supercell_matrix=supercell_matrix_t,
++                        noised_scaling_factor=scaling_factor_t,
++                        time=t.item(),
++                        training=False,
++                        network_condition_kwargs=uncond_network_condition_kwargs,
++                    )
++                    (
++                        uncond_prim_slab_coords_1,
++                        uncond_ads_center_1,
++                        uncond_ads_rel_pos_1,
++                        uncond_lattice_1,
++                        uncond_supercell_matrix_1,
++                        uncond_scaling_factor_1,
++                    ) = uncond_pred
++                    if "coords" not in cfg_skip:
++                        pred_prim_slab_coords_1 = self._cfg_mix(uncond_prim_slab_coords_1, pred_prim_slab_coords_1, guidance_scale)
++                    if "ads" not in cfg_skip:
++                        pred_ads_center_1 = self._cfg_mix(uncond_ads_center_1, pred_ads_center_1, guidance_scale)
++                    if "ads" not in cfg_skip:
++                        pred_ads_rel_pos_1 = self._cfg_mix(uncond_ads_rel_pos_1, pred_ads_rel_pos_1, guidance_scale)
++                    if "lattice" not in cfg_skip:
++                        pred_lattice_1 = self._cfg_mix(uncond_lattice_1, pred_lattice_1, guidance_scale)
++                    if "supercell" not in cfg_skip:
++                        pred_supercell_matrix_1 = self._cfg_mix(uncond_supercell_matrix_1, pred_supercell_matrix_1, guidance_scale)
++                    if "scaling" not in cfg_skip:
++                        pred_scaling_factor_1 = self._cfg_mix(uncond_scaling_factor_1, pred_scaling_factor_1, guidance_scale)
+ 
+             # Calculate the flow (vector field)
+             flow_prim_slab_coords = (pred_prim_slab_coords_1 - prim_slab_coords_t) / (1 - t + 1e-6)
+@@ -821,6 +1226,9 @@
+                 # Model predicts logits → convert to probabilities → sample
+                 pred_element_logits = pred_element_1  # (B*mult, N, NUM_ELEMENTS)
+                 x_1_probs = F.softmax(pred_element_logits, dim=-1)  # (B*mult, N, NUM_ELEMENTS)
++                if pg_alpha > 0.0:
++                    x_1_probs = self.pg_repel_probs(x_1_probs, prim_slab_element_t, pg_mask,
++                                                    pg_alpha, pg_sigma, pg_feature, pg_host_class)
+                 x_1 = torch.distributions.Categorical(x_1_probs).sample() + 1  # (B*mult, N), 1-indexed
+                 
+                 # Unmask rate: dt / (1 - t)
+@@ -901,6 +1309,9 @@
+             # Final step: unmask all remaining MASK tokens using last prediction from loop
+             # pred_element_1 already contains the model's prediction from the last iteration
+             x_1_probs = F.softmax(pred_element_1, dim=-1)
++            if pg_alpha > 0.0:
++                x_1_probs = self.pg_repel_probs(x_1_probs, prim_slab_element_t, pg_mask,
++                                                pg_alpha, pg_sigma, pg_feature, pg_host_class)
+             x_1_final = torch.distributions.Categorical(x_1_probs).sample() + 1  # 1-indexed
+             
+             # Unmask all remaining MASK tokens
+@@ -908,6 +1319,8 @@
+             final_prim_slab_element = torch.where(remaining_masks, x_1_final, prim_slab_element_t)
+ 
+             final_prim_slab_element = final_prim_slab_element * prim_slab_atom_mask.long()
++            if fixed is not None:
++                assert torch.equal(final_prim_slab_element[fixed], elem_prompt[fixed]), "elem_prompt: a fixed token changed"
+             
+             # prim_slab_element_t is already integer tensor (1-indexed)
+             output["sampled_prim_slab_element"] = final_prim_slab_element  # (batch_size * multiplicity, N)
+@@ -936,6 +1349,212 @@
+         return output
+ 
+     @torch.no_grad()
++    def edit(
++        self,
++        feats: dict,
++        atom_edit_mask: torch.Tensor,
++        target_energy: torch.Tensor,
++        source_energy: Optional[torch.Tensor] = None,
++        t_0: float = 0.6,
++        num_sampling_steps: int | None = None,
++        guidance_scale: float | None = None,
++        source_guidance_scale: float = 1.0,
++        geom_guidance_scale: float = 1.0,
++        elem_source_contrast_w: float = 0.0,
++        elem_restrict: bool = False,
++        elem_bias_allowed: Optional[torch.Tensor] = None,
++        pg_alpha: float = 0.0,
++        pg_sigma: float = 1.0,
++        pg_feature: str = "count",
++    ) -> dict:
++        """FlowEdit (Kulikov et al., 2024) of a clean factorized structure toward `target_energy`.
++
++        Each step draws fresh noise eps, builds the source path z_src = (1-t) eps + t x_src and the target input
++        z_tar = state + z_src - x_src, and moves state += (v_tar(z_tar) - v_src(z_src)) dt. CFG scale: continuous
++        channels `geom_guidance_scale` on both passes; element channel `guidance_scale` (target) and
++        `source_guidance_scale` (source).
++        Edit scope (intpos): coords of atoms in `atom_edit_mask` flow; their elements are re-masked on a random
++        subset (each kept w.p. t_0) and unmasked at the dng rate; lattice, vacuum scaling, supercell matrix and the
++        other atoms stay at the input; the adsorbate flows.
++        elem_source_contrast_w = w: element logits l = l_cfg - w (l_src - l_u), l_src from a source-energy pass on z_tar.
++        elem_restrict: classes outside `elem_bias_allowed` (C,) get probability 0 (renormalised).
++        pg_alpha > 0: particle guidance across the batch on the element draws (pg_repel_probs, host class excluded).
++        Returns the sampled_* tensors and `elem_edit_mask` (the sites actually regenerated).
++        """
++        t_0 = float(t_0)
++        if not 0.0 <= t_0 < 1.0:
++            raise ValueError(f"t_0 must be in [0, 1), got {t_0}")
++        if not self.dng:
++            raise ValueError("edit() needs a dng checkpoint (element channel)")
++        num_steps = default(num_sampling_steps, self.num_sampling_steps)
++        guidance_scale = self.guidance_scale if guidance_scale is None else guidance_scale
++        elem_source_contrast_w = float(elem_source_contrast_w)
++        if elem_source_contrast_w > 0.0 and guidance_scale == 1.0:
++            raise ValueError("elem_source_contrast_w needs CFG (guidance_scale != 1.0) for the unconditional logits")
++        pg_alpha = float(pg_alpha)
++        target_scales = (geom_guidance_scale,) * 6 + (guidance_scale,)
++        source_scales = (geom_guidance_scale,) * 6 + (float(source_guidance_scale),)
++
++        feats = {**feats}
++        batch_size = feats["prim_slab_cart_coords"].shape[0]
++        device = self.device
++        atom_edit_mask = atom_edit_mask.to(device=device, dtype=torch.bool)
++        target_kwargs = {"feats": self._condition_feats_from_energy(feats, batch_size, device, energy=target_energy),
++                         "multiplicity": 1}
++        source_kwargs = {"feats": self._condition_feats_from_energy(feats, batch_size, device, energy=source_energy,
++                                                                    use_existing=source_energy is None),
++                         "multiplicity": 1}
++
++        prim_mask = feats["prim_slab_atom_pad_mask"].to(device).bool()
++        ads_mask = feats["ads_atom_pad_mask"].to(device).bool()
++        clean = {
++            "prim_slab_coords": feats["prim_slab_cart_coords"],
++            "ads_center": feats["ads_center"],
++            "ads_rel_pos": feats["ads_rel_pos"],
++            "lattice": feats["lattice"],
++            "supercell_matrix": feats["supercell_matrix"],
++            "scaling_factor": feats["scaling_factor"],
++        }
++        clean_elem = feats["ref_prim_slab_element"].long()
++        # host class (per-row majority element) gets no particle-guidance repulsion
++        pg_host_class = None
++        if pg_alpha > 0.0:
++            pg_host_class = torch.stack([torch.bincount(row[m]).argmax() for row, m in zip(clean_elem, prim_mask)]) - 1
++        allowed = elem_bias_allowed if elem_restrict else None
++
++        sampler_data = {
++            "prim_slab_cart_coords": clean["prim_slab_coords"],
++            "prim_slab_atom_mask": prim_mask,
++            "ads_rel_pos": clean["ads_rel_pos"],
++            "ads_atom_mask": ads_mask,
++        }
++
++        def draw_prior() -> dict:
++            p = self.prior_sampler.sample(sampler_data)
++            return {
++                "prim_slab_coords": p["prim_slab_coords_0"] * prim_mask.unsqueeze(-1),
++                "ads_center": p["ads_center_0"],
++                "ads_rel_pos": p["ads_rel_pos_0"] * ads_mask.unsqueeze(-1),
++                "lattice": p["lattice_0"],
++                "supercell_matrix": p["supercell_matrix_0"],
++                "scaling_factor": p["scaling_factor_0"],
++            }
++
++        def source_path(t, prior: dict) -> dict:
++            t_batch = self._prepare_time_tensor(t, batch_size, device)
++            out = {}
++            for key, clean_value in clean.items():
++                t_view = self._time_broadcast(t_batch, clean_value)
++                out[key] = (1 - t_view) * prior[key] + t_view * clean_value
++            out["prim_slab_coords"] = out["prim_slab_coords"] * prim_mask.unsqueeze(-1)
++            out["ads_rel_pos"] = out["ads_rel_pos"] * ads_mask.unsqueeze(-1)
++            return out
++
++        def forward(inputs: dict, kwargs: dict, element_t, t: float) -> tuple:
++            return self.preconditioned_network_forward(
++                noised_prim_slab_coords=inputs["prim_slab_coords"],
++                noised_ads_center=inputs["ads_center"],
++                noised_ads_rel_pos=inputs["ads_rel_pos"],
++                noised_lattice=inputs["lattice"],
++                noised_supercell_matrix=inputs["supercell_matrix"],
++                noised_scaling_factor=inputs["scaling_factor"],
++                time=t,
++                training=False,
++                network_condition_kwargs=kwargs,
++                noised_prim_slab_element=element_t,
++            )
++
++        def predict(inputs: dict, kwargs: dict, element_t, scales: tuple, t: float) -> tuple:
++            """CFG-mixed x1 prediction (7-tuple) and the unconditional element logits (None without CFG)."""
++            pred = forward(inputs, kwargs, element_t, t)
++            if all(s == 1.0 for s in scales) or not bool(kwargs["feats"]["ref_energy_mask"].any().item()):
++                return pred, None
++            uncond = forward(inputs, self._make_unconditional_kwargs(kwargs), element_t, t)
++            return tuple(self._cfg_mix(u, c, s) for u, c, s in zip(uncond, pred, scales)), uncond[6]
++
++        def velocity(pred: tuple, base: dict, t) -> tuple:
++            denom = 1 - t + 1e-6
++            return tuple((p - base[key]) / denom for p, key in zip(pred[:6], clean))
++
++        def restrict(probs: torch.Tensor) -> torch.Tensor:
++            if allowed is None:
++                return probs
++            probs = probs * allowed.to(device=probs.device, dtype=probs.dtype)
++            return probs / probs.sum(dim=-1, keepdim=True).clamp_min(1e-12)
++
++        def draw_elements(logits: torch.Tensor, element_t: torch.Tensor) -> torch.Tensor:
++            probs = F.softmax(logits, dim=-1)
++            if pg_alpha > 0.0:   # restrict first so PG sees the distribution that is actually sampled
++                probs = self.pg_repel_probs(restrict(probs), element_t, elem_edit_mask,
++                                            pg_alpha, pg_sigma, pg_feature, pg_host_class)
++            return torch.distributions.Categorical(restrict(probs)).sample() + 1
++
++        def project(state: dict) -> None:
++            state["prim_slab_coords"] = state["prim_slab_coords"] * prim_mask.unsqueeze(-1)
++            state["ads_rel_pos"] = state["ads_rel_pos"] * ads_mask.unsqueeze(-1)
++            ads_mask_sum = ads_mask.sum(dim=1, keepdim=True)
++            center = (state["ads_rel_pos"] * ads_mask.unsqueeze(-1)).sum(dim=1, keepdim=True) / (ads_mask_sum.unsqueeze(-1) + 1e-8)
++            state["ads_rel_pos"] = (state["ads_rel_pos"] - center) * ads_mask.unsqueeze(-1)
++            # cell, vacuum scaling, supercell matrix (identity under tight factorization) and unedited coords stay put
++            state["lattice"] = clean["lattice"]
++            state["scaling_factor"] = clean["scaling_factor"]
++            state["supercell_matrix"] = clean["supercell_matrix"]
++            state["prim_slab_coords"] = torch.where(
++                coord_replace_mask.unsqueeze(-1),
++                clean["prim_slab_coords"] * prim_mask.unsqueeze(-1),
++                state["prim_slab_coords"],
++            )
++
++        prior = draw_prior()
++        coord_replace_mask = (~atom_edit_mask) & prim_mask
++        state = {key: value.clone() for key, value in clean.items()}
++        reveal = torch.rand_like(clean_elem.float()) < t_0
++        elem_edit_mask = (~reveal) & prim_mask & atom_edit_mask
++        element_t = torch.where(elem_edit_mask, torch.zeros_like(clean_elem), clean_elem)
++
++        timesteps = torch.linspace(t_0, 1.0, num_steps + 1, device=device)
++        for i in range(num_steps):
++            t_cur, t_next = timesteps[i], timesteps[i + 1]
++            dt = t_next - t_cur
++            if i > 0:
++                prior = draw_prior()   # fresh source noise per step; step 0 reuses the draw made before the reveal
++            src_in = source_path(t_cur, prior)
++            tar_in = {key: state[key] + src_in[key] - clean[key] for key in clean}
++            t_val = t_cur.item()
++            tar_pred, l_u = predict(tar_in, target_kwargs, element_t, target_scales, t_val)
++            v_tar = velocity(tar_pred, tar_in, t_cur)
++            src_pred, _ = predict(src_in, source_kwargs, clean_elem, source_scales, t_val)
++            v_src = velocity(src_pred, src_in, t_cur)
++            logits = tar_pred[6]
++            if elem_source_contrast_w > 0.0 and l_u is not None:
++                l_src = forward(tar_in, source_kwargs, element_t, t_val)[6]
++                logits = logits - elem_source_contrast_w * (l_src - l_u)
++
++            for key, v_t, v_s in zip(clean, v_tar, v_src):
++                state[key] = state[key] + (v_t - v_s) * dt
++
++            x_1 = draw_elements(logits, element_t)
++            will_unmask = torch.rand_like(element_t.float()) < dt / (1.0 - t_cur + 1e-6)
++            will_unmask = will_unmask & elem_edit_mask & (element_t == MASK_TOKEN_INDEX)
++            element_t = torch.where(will_unmask, x_1, element_t)
++            element_t = torch.where(elem_edit_mask, element_t, clean_elem)
++            project(state)
++
++        x_1 = draw_elements(logits, element_t)
++        remaining = elem_edit_mask & (element_t == MASK_TOKEN_INDEX)
++        final_elem = torch.where(remaining, x_1, element_t)
++        final_elem = torch.where(elem_edit_mask, final_elem, clean_elem)
++        return {
++            "sampled_prim_slab_coords": state["prim_slab_coords"],
++            "sampled_ads_coords": state["ads_center"].unsqueeze(1) + state["ads_rel_pos"],
++            "sampled_lattice": state["lattice"],
++            "sampled_supercell_matrix": state["supercell_matrix"],
++            "sampled_scaling_factor": state["scaling_factor"],
++            "sampled_prim_slab_element": final_elem * prim_mask.long(),
++            "elem_edit_mask": elem_edit_mask,
++        }
++
++    @torch.no_grad()
+     def _refine_step(
+         self,
+         prim_slab_coords_t,
+diff -ruN a/src/run.py b/src/run.py
+--- a/src/run.py	2026-04-16 14:37:48.000000000 +0900
++++ b/src/run.py	2026-12-12 00:47:12.561458987 +0900
+@@ -1,12 +1,15 @@
+ """
+-Training script for EfficientCatGen with LMDB dataset.
++Hydra training entry point (CatFlow / EfficientCatGen on CatFlow LMDBs).
++Paper fine-tune (Methods: CatFlow fine-tuning) is launched by
++training/finetune.sh -> training/finetune_conditioned.sh.
+ """
+ 
+ import os
++import re
+ import sys
+ import random
+ from pathlib import Path
+-from typing import List
++from typing import List, Optional
+ 
+ import numpy as np
+ import torch
+@@ -87,28 +90,66 @@
+ 
+ 
+ class SaveEveryEpochCheckpoint(Callback):
+-    """Save a checkpoint at the end of every N training epochs."""
++    """Save a checkpoint every N epochs, retaining only the most recent ones."""
++
++    _EPOCH_RE = re.compile(r"epoch=(\d+)-train_epoch\.ckpt$")
+ 
+     def __init__(
+         self,
+         dirpath: Path,
+         filename_fmt: str = "epoch={epoch:03d}-train_epoch.ckpt",
+         every_n_epochs: int = 1,
++        keep_last_n: Optional[int] = 10,
+     ) -> None:
+         super().__init__()
+         self.dirpath = Path(dirpath)
+         self.filename_fmt = filename_fmt
+         self.every_n_epochs = every_n_epochs
++        self.keep_last_n = keep_last_n
+         self.dirpath.mkdir(parents=True, exist_ok=True)
+ 
+     def on_train_epoch_end(
+         self, trainer: pl.Trainer, pl_module: pl.LightningModule
+     ) -> None:
++        if self.every_n_epochs <= 0:
++            return
+         epoch = trainer.current_epoch
+-        # Save checkpoint only if epoch is a multiple of every_n_epochs
+-        if epoch % self.every_n_epochs == 0:
+-            filepath = self.dirpath / self.filename_fmt.format(epoch=epoch)
+-            trainer.save_checkpoint(str(filepath))
++        completed_epochs = epoch + 1
++        if completed_epochs % self.every_n_epochs != 0:
++            return
++
++        filepath = self.dirpath / self.filename_fmt.format(epoch=epoch)
++        trainer.save_checkpoint(str(filepath))
++        self._prune_old_checkpoints()
++
++    def _prune_old_checkpoints(self) -> None:
++        if not self.keep_last_n or self.keep_last_n <= 0:
++            return
++        found = []
++        for path in self.dirpath.glob("epoch=*-train_epoch.ckpt"):
++            match = self._EPOCH_RE.search(path.name)
++            if match:
++                found.append((int(match.group(1)), path))
++        found.sort(key=lambda item: item[0])
++        for _, path in found[: -self.keep_last_n]:
++            try:
++                path.unlink()
++            except OSError:
++                pass
++
++
++def load_weights_only(model: pl.LightningModule, ckpt_path: str, strict: bool = True) -> None:
++    """Load only LightningModule weights, leaving optimizer/scheduler fresh."""
++    print(f"[INFO] Loading model weights only from: {ckpt_path}")
++    checkpoint = torch.load(str(ckpt_path), map_location="cpu")
++    state_dict = checkpoint.get("state_dict", checkpoint)
++    incompatible = model.load_state_dict(state_dict, strict=strict)
++
++    if incompatible.missing_keys:
++        print(f"[WARNING] Missing keys while loading weights: {incompatible.missing_keys}")
++    if incompatible.unexpected_keys:
++        print(f"[WARNING] Unexpected keys while loading weights: {incompatible.unexpected_keys}")
++    print("[INFO] Weight-only initialization complete. Optimizer and scheduler will start fresh.")
+ 
+ 
+ def build_callbacks(cfg: DictConfig, hydra_dir: Path) -> List[Callback]:
+@@ -151,7 +192,13 @@
+                 save_last=cfg.train.model_checkpoints.save_last,
+             )
+         )
+-        callbacks.append(SaveEveryEpochCheckpoint(dirpath=hydra_dir))
++        callbacks.append(
++            SaveEveryEpochCheckpoint(
++                dirpath=hydra_dir,
++                every_n_epochs=cfg.train.model_checkpoints.get("save_every_n_epochs", 1),
++                keep_last_n=cfg.train.model_checkpoints.get("keep_last_n", None),
++            )
++        )
+ 
+     return callbacks
+ 
+@@ -180,17 +227,26 @@
+     print(f"[INFO] Instantiating Model: {cfg.model._target_}")
+     model: pl.LightningModule = hydra.utils.instantiate(cfg.model, _recursive_=False)
+ 
++    init_ckpt = cfg.train.get("init_from_checkpoint")
++    if init_ckpt:
++        load_weights_only(
++            model=model,
++            ckpt_path=str(init_ckpt),
++            strict=bool(cfg.train.get("init_strict", True)),
++        )
++
+     # Build callbacks
+     callbacks: List[Callback] = build_callbacks(cfg, hydra_dir)
+ 
+     # Logger setup
+     wandb_logger = None
+-    if cfg.logging.get("wandb"):
++    wandb_cfg = cfg.logging.get("wandb")
++    if wandb_cfg and wandb_cfg.get("enabled", False):
+         print("[INFO] Instantiating <WandbLogger>")
+         wandb_logger = WandbLogger(
+-            project=cfg.logging.wandb.project,
+-            name=cfg.logging.wandb.name,
+-            mode=cfg.logging.wandb.mode,
++            project=wandb_cfg.project,
++            name=wandb_cfg.name,
++            mode=wandb_cfg.mode,
+             save_dir=str(hydra_dir),
+             settings=wandb.Settings(start_method="fork"),
+             tags=cfg.core.tags,
+@@ -205,22 +261,27 @@
+     yaml_conf: str = OmegaConf.to_yaml(cfg=cfg)
+     (hydra_dir / "hparams.yaml").write_text(yaml_conf)
+ 
+-    # Find existing checkpoints
+-    ckpts = list(hydra_dir.glob("*.ckpt"))
+     ckpt = None
+-    if len(ckpts) > 0:
+-        last_ckpts = [c for c in ckpts if "last" in c.parts[-1]]
+-        if len(last_ckpts) > 0:
+-            ckpt = str(last_ckpts[-1])
+-        else:
+-            epoch_ckpts = [c for c in ckpts if "epoch=" in c.parts[-1]]
+-            if len(epoch_ckpts) > 0:
+-                ckpt_epochs = np.array(
+-                    [int(c.parts[-1].split("-")[0].split("=")[1]) for c in epoch_ckpts]
+-                )
+-                ckpt = str(epoch_ckpts[ckpt_epochs.argsort()[-1]])
+-    if ckpt is not None:
+-        print(f"[INFO] Found checkpoint: {ckpt}")
++    if init_ckpt:
++        print("[INFO] Skipping Lightning resume because train.init_from_checkpoint is set.")
++    elif cfg.train.get("auto_resume", True):
++        # Find existing checkpoints and resume full trainer state.
++        ckpts = list(hydra_dir.glob("*.ckpt"))
++        if len(ckpts) > 0:
++            last_ckpts = [c for c in ckpts if "last" in c.parts[-1]]
++            if len(last_ckpts) > 0:
++                ckpt = str(last_ckpts[-1])
++            else:
++                epoch_ckpts = [c for c in ckpts if "epoch=" in c.parts[-1]]
++                if len(epoch_ckpts) > 0:
++                    ckpt_epochs = np.array(
++                        [int(c.parts[-1].split("-")[0].split("=")[1]) for c in epoch_ckpts]
++                    )
++                    ckpt = str(epoch_ckpts[ckpt_epochs.argsort()[-1]])
++        if ckpt is not None:
++            print(f"[INFO] Found checkpoint for full resume: {ckpt}")
++    else:
++        print("[INFO] Full checkpoint auto-resume is disabled.")
+ 
+     # Instantiate trainer
+     print("[INFO] Instantiating the Trainer")

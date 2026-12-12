@@ -1,0 +1,51 @@
+data_image0
+_chemical_formula_structural       Au8Ca4Au8Ca4O
+_chemical_formula_sum              "Au16 Ca8 O1"
+_cell_length_a       12.022642291961182
+_cell_length_b       11.05246140839607
+_cell_length_c       33.15738422518821
+_cell_angle_alpha    98.64756912651472
+_cell_angle_beta     82.05496635016593
+_cell_angle_gamma    156.8245215706696
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Au  Au1       1.0  1.6247791590514858e-18  0.6882986849999999  0.6167311933333333  1.0000  surface
+  Au  Au2       1.0  1.6247791590514858e-18  0.1882986849999999  0.45006452666666663  1.0000  subsurface
+  Au  Au3       1.0  0.0  0.3117013150000001  0.38326880666666663  1.0000  subsurface
+  Au  Au4       1.0  7.296669062136963e-17  0.8117013150000001  0.5499354733333333  1.0000  subsurface
+  Au  Au5       1.0  0.5  0.89980642  0.35390043833333334  1.0000  subsurface
+  Au  Au6       1.0  0.5  0.39980642  0.5205671049999999  1.0000  subsurface
+  Au  Au7       1.0  5.883517225324059e-17  0.10019358  0.6460995616666666  1.0000  surface
+  Au  Au8       1.0  2.153943736303003e-17  0.60019358  0.4794328949999999  1.0000  subsurface
+  Ca  Ca1       1.0  1.493358345177292e-18  0.10531836  0.5482272133333334  1.0000  subsurface
+  Ca  Ca2       1.0  0.5  0.6053183599999999  0.38156054666666667  1.0000  subsurface
+  Ca  Ca3       1.0  1.2009707144543388e-16  0.8946816400000002  0.45177278666666665  1.0000  subsurface
+  Ca  Ca4       1.0  1.715450909992799e-17  0.39468164  0.6184394533333333  1.0000  surface
+  Au  Au9       1.0  0.5  0.6882986849999999  0.6167311933333333  1.0000  surface
+  Au  Au10      1.0  0.5  0.1882986849999999  0.45006452666666663  1.0000  subsurface
+  Au  Au11      1.0  0.5  0.3117013150000001  0.38326880666666663  1.0000  subsurface
+  Au  Au12      1.0  0.5000000000000001  0.8117013150000001  0.5499354733333333  1.0000  subsurface
+  Au  Au13      1.0  0.0  0.89980642  0.35390043833333334  1.0000  subsurface
+  Au  Au14      1.0  0.0  0.39980642  0.5205671049999999  1.0000  subsurface
+  Au  Au15      1.0  0.5000000000000001  0.10019358  0.6460995616666666  1.0000  surface
+  Au  Au16      1.0  0.5  0.60019358  0.4794328949999999  1.0000  subsurface
+  Ca  Ca5       1.0  0.5  0.10531836  0.5482272133333334  1.0000  subsurface
+  Ca  Ca6       1.0  0.0  0.6053183599999999  0.38156054666666667  1.0000  subsurface
+  Ca  Ca7       1.0  0.5000000000000002  0.8946816400000002  0.45177278666666665  1.0000  subsurface
+  Ca  Ca8       1.0  0.5  0.39468164  0.6184394533333333  1.0000  surface
+  O   O1        1.0  0.9999999999999999  0.1293654026413071  0.7107722603370606  1.0000  adsorbate

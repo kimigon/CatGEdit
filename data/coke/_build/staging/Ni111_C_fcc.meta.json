@@ -1,0 +1,12 @@
+{
+  "n_slab": 6,
+  "n_vac": 8,
+  "layer_spacing": 2.032272947547483,
+  "cell_height": 28.451821265664762,
+  "scaling_factor": 2.3333333333333335,
+  "dopant": null,
+  "dopant_layers": null,
+  "dopant_fraction": null,
+  "dopant_seed": null,
+  "n_dopant_atoms": null
+}

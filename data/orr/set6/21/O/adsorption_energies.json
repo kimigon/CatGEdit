@@ -1,0 +1,113 @@
+{
+  "metadata": {
+    "model": "uma-s-1p1",
+    "task": "oc20",
+    "fmax": 0.05,
+    "max_steps": 500,
+    "gas_ref_energies": {
+      "H": -3.4848336679189984,
+      "O": -7.185616313185687,
+      "C": -7.23229555619676,
+      "N": -8.090792068384697
+    },
+    "gas_molecule_energies": {
+      "H2": -6.969667335837997,
+      "H2O": -14.155283649023684,
+      "CO": -14.417911869382447,
+      "N2": -16.181584136769395
+    },
+    "timestamp": "2026-11-20T21:23:06.669273"
+  },
+  "results": [
+    {
+      "cif_file": "mp-1188000_100_O.cif",
+      "adsorbate_formula": "O",
+      "e_adslab": -88.14381773107428,
+      "e_slab": -81.16390339259851,
+      "e_adsorbate_ref": -7.185616313185687,
+      "e_ads": 0.20570197470992113,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 55,
+      "steps_slab": 23,
+      "n_atoms_total": 65,
+      "n_atoms_slab": 64,
+      "n_atoms_adsorbate": 1,
+      "error": null,
+      "n_slab": 8,
+      "n_vac": 17
+    },
+    {
+      "cif_file": "mp-1215575_001_O.cif",
+      "adsorbate_formula": "O",
+      "e_adslab": -314.5464095454837,
+      "e_slab": -309.668439363743,
+      "e_adsorbate_ref": -7.185616313185687,
+      "e_ads": 2.3076461314449936,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 13,
+      "steps_slab": 10,
+      "n_atoms_total": 136,
+      "n_atoms_slab": 135,
+      "n_atoms_adsorbate": 1,
+      "error": null,
+      "n_slab": 15,
+      "n_vac": 15
+    },
+    {
+      "cif_file": "mp-1684_110_O.cif",
+      "adsorbate_formula": "O",
+      "e_adslab": -91.3455098422831,
+      "e_slab": -85.14574632401585,
+      "e_adsorbate_ref": -7.185616313185687,
+      "e_ads": 0.9858527949184257,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 27,
+      "steps_slab": 22,
+      "n_atoms_total": 49,
+      "n_atoms_slab": 48,
+      "n_atoms_adsorbate": 1,
+      "error": null,
+      "n_slab": 4,
+      "n_vac": 10
+    },
+    {
+      "cif_file": "mp-30424_110_O.cif",
+      "adsorbate_formula": "O",
+      "e_adslab": -88.20338199114184,
+      "e_slab": -81.07935178359402,
+      "e_adsorbate_ref": -7.185616313185687,
+      "e_ads": 0.06158610563786837,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 119,
+      "steps_slab": 26,
+      "n_atoms_total": 65,
+      "n_atoms_slab": 64,
+      "n_atoms_adsorbate": 1,
+      "error": null,
+      "n_slab": 8,
+      "n_vac": 15
+    },
+    {
+      "cif_file": "mp-669566_001_O.cif",
+      "adsorbate_formula": "O",
+      "e_adslab": -585.9967579862141,
+      "e_slab": -579.4404381540888,
+      "e_adsorbate_ref": -7.185616313185687,
+      "e_ads": 0.6292964810604182,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 71,
+      "steps_slab": 24,
+      "n_atoms_total": 257,
+      "n_atoms_slab": 256,
+      "n_atoms_adsorbate": 1,
+      "error": null,
+      "n_slab": 16,
+      "n_vac": 16
+    }
+  ]
+}

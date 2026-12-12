@@ -1,0 +1,11 @@
+{
+ "mp-30846_001_OH": {
+  "n_slab": 10,
+  "n_vac": 21,
+  "layers_mode": "fallback",
+  "source_traj": "mp-30846_001_OH.traj",
+  "config_idx": 0,
+  "step3_adsorption_energy": 0.007497106405367049,
+  "n_atoms": 42
+ }
+}

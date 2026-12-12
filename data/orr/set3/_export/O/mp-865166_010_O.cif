@@ -1,0 +1,75 @@
+data_image0
+_chemical_formula_structural       Hf2Pd10Hf2Pd10Hf2Pd10Hf2Pd10O
+_chemical_formula_sum              "Hf8 Pd40 O1"
+_cell_length_a       8.07565712
+_cell_length_b       8.11519232
+_cell_length_c       35.68269684000127
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    90.00000000000001
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Hf  Hf1       1.0  0.0  0.0  0.5833333333333334  1.0000  surface
+  Hf  Hf2       1.0  0.25  0.0  0.41666666666666663  1.0000  subsurface
+  Pd  Pd1       1.0  2.731976894748494e-33  1.1385199631836373e-32  0.36218970833333336  1.0000  subsurface
+  Pd  Pd2       1.0  0.25  2.795145225454429e-33  0.6378102916666667  1.0000  surface
+  Pd  Pd3       1.0  0.25  0.25  0.5833333333333334  1.0000  surface
+  Pd  Pd4       1.0  0.25  0.24999999999999994  0.36120669  1.0000  subsurface
+  Pd  Pd5       1.0  5.742138387284072e-33  0.24999999999999994  0.6387933100000001  1.0000  surface
+  Pd  Pd6       1.0  0.25  0.0  0.528856375  1.0000  subsurface
+  Pd  Pd7       1.0  5.4021941762637206e-33  0.0  0.471143625  1.0000  subsurface
+  Pd  Pd8       1.0  0.0  0.25  0.41666666666666663  1.0000  subsurface
+  Pd  Pd9       1.0  0.0  0.25  0.5278733566666667  1.0000  subsurface
+  Pd  Pd10      1.0  0.24999999999999994  0.25  0.47212664333333343  1.0000  subsurface
+  Hf  Hf3       1.0  0.0  0.5  0.5833333333333334  1.0000  surface
+  Hf  Hf4       1.0  0.25  0.5  0.41666666666666663  1.0000  subsurface
+  Pd  Pd11      1.0  0.0  0.5  0.36218970833333336  1.0000  subsurface
+  Pd  Pd12      1.0  0.25  0.5  0.6378102916666667  1.0000  surface
+  Pd  Pd13      1.0  0.25  0.7500000000000001  0.5833333333333334  1.0000  surface
+  Pd  Pd14      1.0  0.25  0.75  0.36120669  1.0000  subsurface
+  Pd  Pd15      1.0  9.157856601082372e-33  0.75  0.6387933100000001  1.0000  surface
+  Pd  Pd16      1.0  0.25  0.5  0.528856375  1.0000  subsurface
+  Pd  Pd17      1.0  6.1052377340549144e-33  0.5  0.471143625  1.0000  subsurface
+  Pd  Pd18      1.0  3.778817560569141e-33  0.7500000000000001  0.41666666666666663  1.0000  subsurface
+  Pd  Pd19      1.0  3.778817560569141e-33  0.7500000000000001  0.5278733566666667  1.0000  subsurface
+  Pd  Pd20      1.0  0.24999999999999994  0.7500000000000001  0.47212664333333343  1.0000  subsurface
+  Hf  Hf5       1.0  0.5  0.0  0.5833333333333334  1.0000  surface
+  Hf  Hf6       1.0  0.75  0.0  0.41666666666666663  1.0000  subsurface
+  Pd  Pd21      1.0  0.5  1.1385199631836373e-32  0.36218970833333336  1.0000  subsurface
+  Pd  Pd22      1.0  0.75  2.795145225454429e-33  0.6378102916666667  1.0000  surface
+  Pd  Pd23      1.0  0.75  0.25  0.5833333333333334  1.0000  surface
+  Pd  Pd24      1.0  0.75  0.24999999999999994  0.36120669  1.0000  subsurface
+  Pd  Pd25      1.0  0.5  0.24999999999999994  0.6387933100000001  1.0000  surface
+  Pd  Pd26      1.0  0.75  0.0  0.528856375  1.0000  subsurface
+  Pd  Pd27      1.0  0.5  0.0  0.471143625  1.0000  subsurface
+  Pd  Pd28      1.0  0.5  0.25  0.41666666666666663  1.0000  subsurface
+  Pd  Pd29      1.0  0.5  0.25  0.5278733566666667  1.0000  subsurface
+  Pd  Pd30      1.0  0.75  0.25  0.47212664333333343  1.0000  subsurface
+  Hf  Hf7       1.0  0.5  0.5  0.5833333333333334  1.0000  surface
+  Hf  Hf8       1.0  0.75  0.5  0.41666666666666663  1.0000  subsurface
+  Pd  Pd31      1.0  0.5  0.5  0.36218970833333336  1.0000  subsurface
+  Pd  Pd32      1.0  0.75  0.5  0.6378102916666667  1.0000  surface
+  Pd  Pd33      1.0  0.75  0.7500000000000001  0.5833333333333334  1.0000  surface
+  Pd  Pd34      1.0  0.75  0.75  0.36120669  1.0000  subsurface
+  Pd  Pd35      1.0  0.5  0.75  0.6387933100000001  1.0000  surface
+  Pd  Pd36      1.0  0.75  0.5  0.528856375  1.0000  subsurface
+  Pd  Pd37      1.0  0.5  0.5  0.471143625  1.0000  subsurface
+  Pd  Pd38      1.0  0.5  0.7500000000000001  0.41666666666666663  1.0000  subsurface
+  Pd  Pd39      1.0  0.5  0.7500000000000001  0.5278733566666667  1.0000  subsurface
+  Pd  Pd40      1.0  0.75  0.7500000000000001  0.47212664333333343  1.0000  subsurface
+  O   O1        1.0  0.0  0.0  0.6587377925337685  1.0000  adsorbate

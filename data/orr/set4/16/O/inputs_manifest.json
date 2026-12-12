@@ -1,0 +1,38 @@
+{
+ "mp-23206_010_O": {
+  "n_slab": 8,
+  "n_vac": 19,
+  "layers_mode": "strict",
+  "source_traj": "mp-23206_010_O.traj",
+  "config_idx": 23,
+  "step3_adsorption_energy": 1.7304543002019273,
+  "n_atoms": 65
+ },
+ "mp-30463_001_O": {
+  "n_slab": 4,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-30463_001_O.traj",
+  "config_idx": 9,
+  "step3_adsorption_energy": 1.6254391900502014,
+  "n_atoms": 65
+ },
+ "mp-568746_100_O": {
+  "n_slab": 12,
+  "n_vac": 27,
+  "layers_mode": "strict",
+  "source_traj": "mp-568746_100_O.traj",
+  "config_idx": 5,
+  "step3_adsorption_energy": 1.065514893668535,
+  "n_atoms": 49
+ },
+ "mp-569727_001_O": {
+  "n_slab": 8,
+  "n_vac": 19,
+  "layers_mode": "strict",
+  "source_traj": "mp-569727_001_O.traj",
+  "config_idx": 6,
+  "step3_adsorption_energy": 1.8687766234372702,
+  "n_atoms": 33
+ }
+}

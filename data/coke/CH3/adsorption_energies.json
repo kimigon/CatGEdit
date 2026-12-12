@@ -1,0 +1,28 @@
+{
+ "metadata": {
+  "note": "Fig. 5 coke input: Ni(111) 3x3x6, most stable site, UMA free_all E0"
+ },
+ "results": [
+  {
+   "cif_file": "Ni111_CH3_fcc.cif",
+   "adsorbate_formula": "CH3",
+   "e_adslab": -273.45916251466247,
+   "e_slab": -253.66526292806293,
+   "e_adsorbate_ref": -17.68679616431547,
+   "e_ads": -2.107103422284066,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 29,
+   "steps_slab": 7,
+   "n_atoms_total": 58,
+   "n_atoms_slab": 54,
+   "n_atoms_adsorbate": 4,
+   "error": null,
+   "site": "fcc",
+   "n_slab": 6,
+   "n_vac": 8,
+   "source": "uma111_ohman/all_sites/relaxed_structures/adslab/Ni111_CH3_fcc_adslab.cif",
+   "source_cif": "data/benchmark/mono/ni111_CH3/Ni111_CH3_fcc.cif"
+  }
+ ]
+}

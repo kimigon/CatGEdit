@@ -1,0 +1,11 @@
+{
+ "mp-1298_100_OH": {
+  "n_slab": 8,
+  "n_vac": 17,
+  "layers_mode": "strict",
+  "source_traj": "mp-1298_100_OH.traj",
+  "config_idx": 5,
+  "step3_adsorption_energy": 0.9789752749274925,
+  "n_atoms": 50
+ }
+}

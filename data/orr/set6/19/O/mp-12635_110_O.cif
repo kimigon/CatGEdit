@@ -1,0 +1,47 @@
+data_image0
+_chemical_formula_structural       Au8Ti2Au8Ti2O
+_chemical_formula_sum              "Au16 Ti4 O1"
+_cell_length_a       10.208791505585905
+_cell_length_b       9.37846339471082
+_cell_length_c       37.51385357884328
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    156.73174388586224
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Au  Au1       1.0  0.0  0.3009901700000001  0.538983185  1.0000  subsurface
+  Au  Au2       1.0  0.9999999999999999  0.8009901700000001  0.41398318500000003  1.0000  subsurface
+  Au  Au3       1.0  9.406164468535501e-18  0.6990098299999999  0.586016815  1.0000  surface
+  Au  Au4       1.0  0.0  0.19900982999999986  0.461016815  1.0000  subsurface
+  Au  Au5       1.0  0.0  0.4059327399999999  0.6122524574999999  1.0000  surface
+  Au  Au6       1.0  0.0  0.9059327399999999  0.4872524575  1.0000  subsurface
+  Au  Au7       1.0  0.0  0.59406726  0.5127475425  1.0000  subsurface
+  Au  Au8       1.0  0.0  0.09406726000000006  0.38774754250000004  1.0000  subsurface
+  Ti  Ti1       1.0  0.0  0.5  0.4375  1.0000  subsurface
+  Ti  Ti2       1.0  0.0  0.0  0.5625  1.0000  surface
+  Au  Au9       1.0  0.5  0.3009901700000001  0.538983185  1.0000  subsurface
+  Au  Au10      1.0  0.4999999999999999  0.8009901700000001  0.41398318500000003  1.0000  subsurface
+  Au  Au11      1.0  0.5  0.6990098299999999  0.586016815  1.0000  surface
+  Au  Au12      1.0  0.5  0.19900982999999986  0.461016815  1.0000  subsurface
+  Au  Au13      1.0  0.4999999999999999  0.4059327399999999  0.6122524574999999  1.0000  surface
+  Au  Au14      1.0  0.5  0.9059327399999999  0.4872524575  1.0000  subsurface
+  Au  Au15      1.0  0.5  0.59406726  0.5127475425  1.0000  subsurface
+  Au  Au16      1.0  0.5  0.09406726000000006  0.38774754250000004  1.0000  subsurface
+  Ti  Ti3       1.0  0.5  0.5  0.4375  1.0000  subsurface
+  Ti  Ti4       1.0  0.5  0.0  0.5625  1.0000  surface
+  O   O1        1.0  0.9999999999999999  0.8495049149999997  0.6281844509402359  1.0000  adsorbate

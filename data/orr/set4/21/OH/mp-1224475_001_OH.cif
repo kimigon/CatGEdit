@@ -1,0 +1,108 @@
+data_image0
+_chemical_formula_structural       Hf4Pt16Hf4Pt16Hf4Pt16Hf4Pt16OH
+_chemical_formula_sum              "Hf16 Pt64 O1 H1"
+_cell_length_a       8.06016462
+_cell_length_b       8.06016462
+_cell_length_c       40.4904753
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    90.00000000000001
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Hf  Hf1       1.0  0.0  0.0  0.32285714547066935  1.0000  subsurface
+  Hf  Hf2       1.0  0.0  0.0  0.42429107547066947  1.0000  subsurface
+  Hf  Hf3       1.0  0.0  0.0  0.5248435954706692  1.0000  subsurface
+  Hf  Hf4       1.0  0.0  0.0  0.6262775254706693  1.0000  subsurface
+  Pt  Pt1       1.0  0.25  0.25  0.7245673354706693  1.0000  surface
+  Pt  Pt2       1.0  0.25  0.25  0.3247537754706693  1.0000  subsurface
+  Pt  Pt3       1.0  0.25  0.25  0.42467521047066936  1.0000  subsurface
+  Pt  Pt4       1.0  0.25  0.25  0.5244594604706692  1.0000  subsurface
+  Pt  Pt5       1.0  0.25  0.25  0.6243808954706691  1.0000  subsurface
+  Pt  Pt6       1.0  0.25  0.0  0.2752862154706693  1.0000  subsurface
+  Pt  Pt7       1.0  0.25  0.0  0.37475516547066934  1.0000  subsurface
+  Pt  Pt8       1.0  0.25  0.0  0.47456733547066926  1.0000  subsurface
+  Pt  Pt9       1.0  0.25  0.0  0.5743795054706692  1.0000  subsurface
+  Pt  Pt10      1.0  0.25  0.0  0.6738484554706693  1.0000  subsurface
+  Pt  Pt11      1.0  0.0  0.25  0.2752862154706693  1.0000  subsurface
+  Pt  Pt12      1.0  0.0  0.25  0.37475516547066934  1.0000  subsurface
+  Pt  Pt13      1.0  0.0  0.25  0.47456733547066926  1.0000  subsurface
+  Pt  Pt14      1.0  0.0  0.25  0.5743795054706692  1.0000  subsurface
+  Pt  Pt15      1.0  0.0  0.25  0.6738484554706693  1.0000  subsurface
+  Pt  Pt16      1.0  0.0  0.0  0.7245673354706692  1.0000  surface
+  Hf  Hf5       1.0  0.0  0.5  0.32285714547066935  1.0000  subsurface
+  Hf  Hf6       1.0  0.0  0.5  0.42429107547066947  1.0000  subsurface
+  Hf  Hf7       1.0  0.0  0.5  0.5248435954706692  1.0000  subsurface
+  Hf  Hf8       1.0  0.0  0.5  0.6262775254706693  1.0000  subsurface
+  Pt  Pt17      1.0  0.25  0.75  0.7245673354706693  1.0000  surface
+  Pt  Pt18      1.0  0.25  0.75  0.3247537754706693  1.0000  subsurface
+  Pt  Pt19      1.0  0.25  0.75  0.42467521047066936  1.0000  subsurface
+  Pt  Pt20      1.0  0.25  0.75  0.5244594604706692  1.0000  subsurface
+  Pt  Pt21      1.0  0.25  0.75  0.6243808954706691  1.0000  subsurface
+  Pt  Pt22      1.0  0.25  0.5  0.2752862154706693  1.0000  subsurface
+  Pt  Pt23      1.0  0.25  0.5  0.37475516547066934  1.0000  subsurface
+  Pt  Pt24      1.0  0.25  0.5  0.47456733547066926  1.0000  subsurface
+  Pt  Pt25      1.0  0.25  0.5  0.5743795054706692  1.0000  subsurface
+  Pt  Pt26      1.0  0.25  0.5  0.6738484554706693  1.0000  subsurface
+  Pt  Pt27      1.0  3.0584863275604685e-33  0.75  0.2752862154706693  1.0000  subsurface
+  Pt  Pt28      1.0  3.0584863275604685e-33  0.75  0.37475516547066934  1.0000  subsurface
+  Pt  Pt29      1.0  3.0584863275604685e-33  0.75  0.47456733547066926  1.0000  subsurface
+  Pt  Pt30      1.0  3.0584863275604685e-33  0.75  0.5743795054706692  1.0000  subsurface
+  Pt  Pt31      1.0  3.0584863275604685e-33  0.75  0.6738484554706693  1.0000  subsurface
+  Pt  Pt32      1.0  0.0  0.5  0.7245673354706692  1.0000  surface
+  Hf  Hf9       1.0  0.5  0.0  0.32285714547066935  1.0000  subsurface
+  Hf  Hf10      1.0  0.5  0.0  0.42429107547066947  1.0000  subsurface
+  Hf  Hf11      1.0  0.5  0.0  0.5248435954706692  1.0000  subsurface
+  Hf  Hf12      1.0  0.5  0.0  0.6262775254706693  1.0000  subsurface
+  Pt  Pt33      1.0  0.75  0.25  0.7245673354706693  1.0000  surface
+  Pt  Pt34      1.0  0.75  0.25  0.3247537754706693  1.0000  subsurface
+  Pt  Pt35      1.0  0.75  0.25  0.42467521047066936  1.0000  subsurface
+  Pt  Pt36      1.0  0.75  0.25  0.5244594604706692  1.0000  subsurface
+  Pt  Pt37      1.0  0.75  0.25  0.6243808954706691  1.0000  subsurface
+  Pt  Pt38      1.0  0.75  0.0  0.2752862154706693  1.0000  subsurface
+  Pt  Pt39      1.0  0.75  0.0  0.37475516547066934  1.0000  subsurface
+  Pt  Pt40      1.0  0.75  0.0  0.47456733547066926  1.0000  subsurface
+  Pt  Pt41      1.0  0.75  0.0  0.5743795054706692  1.0000  subsurface
+  Pt  Pt42      1.0  0.75  0.0  0.6738484554706693  1.0000  subsurface
+  Pt  Pt43      1.0  0.5  0.25  0.2752862154706693  1.0000  subsurface
+  Pt  Pt44      1.0  0.5  0.25  0.37475516547066934  1.0000  subsurface
+  Pt  Pt45      1.0  0.5  0.25  0.47456733547066926  1.0000  subsurface
+  Pt  Pt46      1.0  0.5  0.25  0.5743795054706692  1.0000  subsurface
+  Pt  Pt47      1.0  0.5  0.25  0.6738484554706693  1.0000  subsurface
+  Pt  Pt48      1.0  0.5  0.0  0.7245673354706692  1.0000  surface
+  Hf  Hf13      1.0  0.5  0.5  0.32285714547066935  1.0000  subsurface
+  Hf  Hf14      1.0  0.5  0.5  0.42429107547066947  1.0000  subsurface
+  Hf  Hf15      1.0  0.5  0.5  0.5248435954706692  1.0000  subsurface
+  Hf  Hf16      1.0  0.5  0.5  0.6262775254706693  1.0000  subsurface
+  Pt  Pt49      1.0  0.75  0.75  0.7245673354706693  1.0000  surface
+  Pt  Pt50      1.0  0.75  0.75  0.3247537754706693  1.0000  subsurface
+  Pt  Pt51      1.0  0.75  0.75  0.42467521047066936  1.0000  subsurface
+  Pt  Pt52      1.0  0.75  0.75  0.5244594604706692  1.0000  subsurface
+  Pt  Pt53      1.0  0.75  0.75  0.6243808954706691  1.0000  subsurface
+  Pt  Pt54      1.0  0.75  0.5  0.2752862154706693  1.0000  subsurface
+  Pt  Pt55      1.0  0.75  0.5  0.37475516547066934  1.0000  subsurface
+  Pt  Pt56      1.0  0.75  0.5  0.47456733547066926  1.0000  subsurface
+  Pt  Pt57      1.0  0.75  0.5  0.5743795054706692  1.0000  subsurface
+  Pt  Pt58      1.0  0.75  0.5  0.6738484554706693  1.0000  subsurface
+  Pt  Pt59      1.0  0.5  0.75  0.2752862154706693  1.0000  subsurface
+  Pt  Pt60      1.0  0.5  0.75  0.37475516547066934  1.0000  subsurface
+  Pt  Pt61      1.0  0.5  0.75  0.47456733547066926  1.0000  subsurface
+  Pt  Pt62      1.0  0.5  0.75  0.5743795054706692  1.0000  subsurface
+  Pt  Pt63      1.0  0.5  0.75  0.6738484554706693  1.0000  subsurface
+  Pt  Pt64      1.0  0.5  0.5  0.7245673354706692  1.0000  surface
+  O   O1        1.0  0.5000000000000004  0.25  0.7492544016968361  1.0000  adsorbate
+  H   H1        1.0  0.4692168558337448  0.23912568962261133  0.7259638659158885  1.0000  adsorbate

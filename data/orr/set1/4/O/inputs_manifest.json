@@ -1,0 +1,11 @@
+{
+ "mp-12735_100_O": {
+  "n_slab": 10,
+  "n_vac": 22,
+  "layers_mode": "fallback",
+  "source_traj": "mp-12735_100_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": -0.06435819170503976,
+  "n_atoms": 49
+ }
+}

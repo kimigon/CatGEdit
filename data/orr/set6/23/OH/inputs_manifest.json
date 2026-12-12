@@ -1,0 +1,11 @@
+{
+ "mp-581990_001_OH": {
+  "n_slab": 10,
+  "n_vac": 22,
+  "layers_mode": "fallback",
+  "source_traj": "mp-581990_001_OH.traj",
+  "config_idx": 16,
+  "step3_adsorption_energy": 0.44191167145078225,
+  "n_atoms": 34
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "metadata": {
+  "model": "uma-s-1p1",
+  "task": "oc20",
+  "fmax": 0.05,
+  "max_steps": 500,
+  "fix_bulk": false,
+  "gas_ref_energies": {
+   "H": -3.48483361833793,
+   "O": -7.185616458398981,
+   "C": -7.232294981476135,
+   "N": -8.090792026653752
+  },
+  "gas_molecule_energies": {
+   "H2": -6.96966723667586,
+   "H2O": -14.155283695074841,
+   "CO": -14.417911439875116,
+   "N2": -16.181584053307503
+  },
+  "note": "Fig. 2 bimetallic (111) input"
+ },
+ "results": [
+  {
+   "cif_file": "NiPt111_CH3_hcpNiPt2.cif",
+   "adsorbate_formula": "CH3",
+   "e_adslab": -386.60438260545845,
+   "e_slab": -367.385663549407,
+   "e_adsorbate_ref": -17.686795836489924,
+   "e_ads": -1.5319232195615164,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 22,
+   "steps_slab": 8,
+   "n_atoms_total": 76,
+   "n_atoms_slab": 72,
+   "n_atoms_adsorbate": 4,
+   "error": null,
+   "system": "nipt111_CH3",
+   "material": "NiPt",
+   "adsorbate": "CH3",
+   "site_label": "hcpNiPt2",
+   "site": "hcp",
+   "below_atom": "Ni",
+   "height": 1.5,
+   "n_slab": 6,
+   "n_vac": 8,
+   "layer_spacing": 2.1603357629220357,
+   "cell_abc": [
+    8.97733762536061,
+    9.286663065799694,
+    30.2447006809085
+   ],
+   "cell_angles": [
+    90.0,
+    90.0,
+    61.09585500571641
+   ],
+   "slab_composition": {
+    "Pt": 36,
+    "Ni": 36
+   },
+   "mp_id": "mp-aaaaabkj",
+   "lattice_note": "MP lattice as is",
+   "start_site": "hcpNiPt2",
+   "relaxed_site_label": "hcpNiPt2",
+   "relaxed_nn_dist": 2.3466100767632097,
+   "site_retained": true
+  }
+ ]
+}

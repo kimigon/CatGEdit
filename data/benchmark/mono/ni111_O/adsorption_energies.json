@@ -1,0 +1,65 @@
+{
+ "metadata": {
+  "model": "uma-s-1p1",
+  "task": "oc20",
+  "fmax": 0.05,
+  "max_steps": 500,
+  "fix_bulk": false,
+  "gas_ref_energies": {
+   "H": -3.484833707744897,
+   "O": -7.185616279585047,
+   "C": -7.232295041080779,
+   "N": -8.090791907444462
+  },
+  "gas_molecule_energies": {
+   "H2": -6.969667415489794,
+   "H2O": -14.155283695074841,
+   "CO": -14.417911320665826,
+   "N2": -16.181583814888924
+  },
+  "timestamp": "2026-09-14T11:36:42.095334",
+  "note": "single-metal (111) input: copy of the UMA all-site scan"
+ },
+ "results": [
+  {
+   "cif_file": "Ni111_O_fcc.cif",
+   "adsorbate_formula": "O",
+   "e_adslab": -260.75862906912675,
+   "e_slab": -253.6656854057851,
+   "e_adsorbate_ref": -7.185616279585047,
+   "e_ads": 0.09267261624338996,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 14,
+   "steps_slab": 7,
+   "n_atoms_total": 55,
+   "n_atoms_slab": 54,
+   "n_atoms_adsorbate": 1,
+   "error": null,
+   "site": "fcc",
+   "n_slab": 6,
+   "n_vac": 8,
+   "source": "uma111_ohman/all_sites/relaxed_structures/adslab/Ni111_O_fcc_adslab.cif"
+  },
+  {
+   "cif_file": "Ni111_O_top.cif",
+   "adsorbate_formula": "O",
+   "e_adslab": -258.80484364966264,
+   "e_slab": -253.6647260094228,
+   "e_adsorbate_ref": -7.185616279585047,
+   "e_ads": 2.0454986393451966,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 15,
+   "steps_slab": 2,
+   "n_atoms_total": 55,
+   "n_atoms_slab": 54,
+   "n_atoms_adsorbate": 1,
+   "error": null,
+   "site": "top",
+   "n_slab": 6,
+   "n_vac": 8,
+   "source": "uma111_ohman/all_sites/relaxed_structures/adslab/Ni111_O_top_adslab.cif"
+  }
+ ]
+}

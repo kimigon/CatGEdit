@@ -1,0 +1,60 @@
+data_image0
+_chemical_formula_structural       Rb2Au2Rb2Au2Rb2Au2Rb2Au2Rb2Au2Rb2Au2Rb2Au2Rb2Au2OH
+_chemical_formula_sum              "Rb16 Au16 O1 H1"
+_cell_length_a       8.82507854
+_cell_length_b       12.480545760275753
+_cell_length_c       37.44163728082726
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    90.00000000000001
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Rb  Rb1       1.0  0.25  0.25  0.45833333333333337  1.0000  subsurface
+  Rb  Rb2       1.0  0.25000000000000006  6.107741357397917e-18  0.37500000000000006  1.0000  subsurface
+  Au  Au1       1.0  0.0  0.25  0.37500000000000006  1.0000  subsurface
+  Au  Au2       1.0  0.0  0.0  0.45833333333333337  1.0000  subsurface
+  Rb  Rb3       1.0  0.25  0.25  0.6249999999999999  1.0000  surface
+  Rb  Rb4       1.0  0.25000000000000006  6.107741357397917e-18  0.5416666666666667  1.0000  subsurface
+  Au  Au3       1.0  0.0  0.25  0.5416666666666667  1.0000  subsurface
+  Au  Au4       1.0  0.0  0.0  0.6249999999999999  1.0000  surface
+  Rb  Rb5       1.0  0.25  0.75  0.45833333333333337  1.0000  subsurface
+  Rb  Rb6       1.0  0.25000000000000006  0.5  0.37500000000000006  1.0000  subsurface
+  Au  Au5       1.0  0.0  0.75  0.37500000000000006  1.0000  subsurface
+  Au  Au6       1.0  0.0  0.5  0.45833333333333337  1.0000  subsurface
+  Rb  Rb7       1.0  0.25  0.75  0.6249999999999999  1.0000  surface
+  Rb  Rb8       1.0  0.25000000000000006  0.5  0.5416666666666667  1.0000  subsurface
+  Au  Au7       1.0  0.0  0.75  0.5416666666666667  1.0000  subsurface
+  Au  Au8       1.0  0.0  0.5  0.6249999999999999  1.0000  surface
+  Rb  Rb9       1.0  0.75  0.25  0.45833333333333337  1.0000  subsurface
+  Rb  Rb10      1.0  0.75  6.107741357397917e-18  0.37500000000000006  1.0000  subsurface
+  Au  Au9       1.0  0.5  0.25  0.37500000000000006  1.0000  subsurface
+  Au  Au10      1.0  0.5  0.0  0.45833333333333337  1.0000  subsurface
+  Rb  Rb11      1.0  0.75  0.25  0.6249999999999999  1.0000  surface
+  Rb  Rb12      1.0  0.75  6.107741357397917e-18  0.5416666666666667  1.0000  subsurface
+  Au  Au11      1.0  0.5  0.25  0.5416666666666667  1.0000  subsurface
+  Au  Au12      1.0  0.5  0.0  0.6249999999999999  1.0000  surface
+  Rb  Rb13      1.0  0.7500000000000001  0.75  0.45833333333333337  1.0000  subsurface
+  Rb  Rb14      1.0  0.75  0.5  0.37500000000000006  1.0000  subsurface
+  Au  Au13      1.0  0.5000000000000001  0.75  0.37500000000000006  1.0000  subsurface
+  Au  Au14      1.0  0.5  0.5  0.45833333333333337  1.0000  subsurface
+  Rb  Rb15      1.0  0.7500000000000001  0.75  0.6249999999999999  1.0000  surface
+  Rb  Rb16      1.0  0.75  0.5  0.5416666666666667  1.0000  subsurface
+  Au  Au15      1.0  0.5000000000000001  0.75  0.5416666666666667  1.0000  subsurface
+  Au  Au16      1.0  0.5  0.5  0.6249999999999999  1.0000  surface
+  O   O1        1.0  0.0  0.0  0.6979526646642734  1.0000  adsorbate
+  H   H1        1.0  0.016837136915966368  0.0003328645404316779  0.6721065713243194  1.0000  adsorbate

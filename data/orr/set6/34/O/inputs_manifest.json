@@ -1,0 +1,11 @@
+{
+ "mp-318_111_O": {
+  "n_slab": 12,
+  "n_vac": 22,
+  "layers_mode": "fallback",
+  "source_traj": "mp-318_111_O.traj",
+  "config_idx": 4,
+  "step3_adsorption_energy": -0.06112094448133121,
+  "n_atoms": 73
+ }
+}

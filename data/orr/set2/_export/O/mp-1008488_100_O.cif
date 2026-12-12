@@ -1,0 +1,59 @@
+data_image0
+_chemical_formula_structural       Bi2Pd2Bi2Pd2Bi2Pd2Bi2Pd2Bi2Pd2Bi2Pd2Bi2Pd2Bi2Pd2O
+_chemical_formula_sum              "Bi16 Pd16 O1"
+_cell_length_a       8.688424832883022
+_cell_length_b       11.69213188
+_cell_length_c       34.75369933153209
+_cell_angle_alpha    90.0
+_cell_angle_beta     120.00000000000001
+_cell_angle_gamma    90.00000000000001
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Bi  Bi1       1.0  0.33333333333333337  0.37500000000000006  0.47916666666666663  1.0000  subsurface
+  Bi  Bi2       1.0  0.1666666666666667  0.12499999999999994  0.3958333333333334  1.0000  subsurface
+  Pd  Pd1       1.0  0.0  0.25  0.4375  1.0000  subsurface
+  Pd  Pd2       1.0  0.0  0.0  0.4375  1.0000  subsurface
+  Bi  Bi3       1.0  0.33333333333333337  0.37500000000000006  0.6041666666666667  1.0000  surface
+  Bi  Bi4       1.0  0.1666666666666667  0.12499999999999994  0.5208333333333334  1.0000  surface
+  Pd  Pd3       1.0  0.0  0.25  0.5625  1.0000  surface
+  Pd  Pd4       1.0  0.0  0.0  0.5625  1.0000  surface
+  Bi  Bi5       1.0  0.3333333333333333  0.8750000000000001  0.47916666666666663  1.0000  subsurface
+  Bi  Bi6       1.0  0.1666666666666667  0.625  0.3958333333333334  1.0000  subsurface
+  Pd  Pd5       1.0  1.3839891433737343e-32  0.7500000000000001  0.4375  1.0000  subsurface
+  Pd  Pd6       1.0  0.0  0.5  0.4375  1.0000  subsurface
+  Bi  Bi7       1.0  0.3333333333333333  0.8750000000000001  0.6041666666666667  1.0000  surface
+  Bi  Bi8       1.0  0.1666666666666667  0.625  0.5208333333333334  1.0000  surface
+  Pd  Pd7       1.0  1.3839891433737343e-32  0.7500000000000001  0.5625  1.0000  surface
+  Pd  Pd8       1.0  0.0  0.5  0.5625  1.0000  surface
+  Bi  Bi9       1.0  0.8333333333333333  0.37500000000000006  0.47916666666666674  1.0000  subsurface
+  Bi  Bi10      1.0  0.6666666666666667  0.12499999999999994  0.3958333333333335  1.0000  subsurface
+  Pd  Pd9       1.0  0.5  0.25  0.43750000000000006  1.0000  subsurface
+  Pd  Pd10      1.0  0.5  0.0  0.43750000000000006  1.0000  subsurface
+  Bi  Bi11      1.0  0.8333333333333333  0.37500000000000006  0.6041666666666666  1.0000  surface
+  Bi  Bi12      1.0  0.6666666666666667  0.12499999999999994  0.5208333333333334  1.0000  surface
+  Pd  Pd11      1.0  0.5  0.25  0.5625  1.0000  surface
+  Pd  Pd12      1.0  0.5  0.0  0.5625  1.0000  surface
+  Bi  Bi13      1.0  0.8333333333333333  0.8750000000000001  0.47916666666666663  1.0000  subsurface
+  Bi  Bi14      1.0  0.6666666666666667  0.625  0.3958333333333334  1.0000  subsurface
+  Pd  Pd13      1.0  0.5  0.7500000000000001  0.4375  1.0000  subsurface
+  Pd  Pd14      1.0  0.5  0.5  0.4375  1.0000  subsurface
+  Bi  Bi15      1.0  0.8333333333333333  0.8750000000000001  0.6041666666666666  1.0000  surface
+  Bi  Bi16      1.0  0.6666666666666667  0.625  0.5208333333333334  1.0000  surface
+  Pd  Pd15      1.0  0.5  0.7500000000000001  0.5625  1.0000  surface
+  Pd  Pd16      1.0  0.5  0.5  0.5625  1.0000  surface
+  O   O1        1.0  0.9883362320783583  0.6874999999999996  0.6191681160391792  1.0000  adsorbate

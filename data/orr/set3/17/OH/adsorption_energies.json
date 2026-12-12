@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "model": "uma-s-1p1",
+    "task": "oc20",
+    "fmax": 0.05,
+    "max_steps": 500,
+    "gas_ref_energies": {
+      "H": -3.4848336679189984,
+      "O": -7.185616313185687,
+      "C": -7.23229555619676,
+      "N": -8.090792068384697
+    },
+    "gas_molecule_energies": {
+      "H2": -6.969667335837997,
+      "H2O": -14.155283649023684,
+      "CO": -14.417911869382447,
+      "N2": -16.181584136769395
+    },
+    "timestamp": "2026-11-20T11:46:27.934783"
+  },
+  "results": [
+    {
+      "cif_file": "mp-1064554_100_OH.cif",
+      "adsorbate_formula": "HO",
+      "e_adslab": -169.63477078274718,
+      "e_slab": -159.40160773737287,
+      "e_adsorbate_ref": -10.670449981104685,
+      "e_ads": 0.43728693573037347,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 34,
+      "steps_slab": 16,
+      "n_atoms_total": 34,
+      "n_atoms_slab": 32,
+      "n_atoms_adsorbate": 2,
+      "error": null,
+      "n_slab": 6,
+      "n_vac": 18
+    },
+    {
+      "cif_file": "mp-23217_100_OH.cif",
+      "adsorbate_formula": "HO",
+      "e_adslab": -451.03428712894686,
+      "e_slab": -440.84431224375476,
+      "e_adsorbate_ref": -10.670449981104685,
+      "e_ads": 0.48047509591258475,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 51,
+      "steps_slab": 8,
+      "n_atoms_total": 98,
+      "n_atoms_slab": 96,
+      "n_atoms_adsorbate": 2,
+      "error": null,
+      "n_slab": 8,
+      "n_vac": 17
+    }
+  ]
+}

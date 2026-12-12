@@ -1,0 +1,116 @@
+{
+ "metadata": {
+  "model": "uma-s-1p1",
+  "task": "oc20",
+  "fmax": 0.05,
+  "max_steps": 500,
+  "fix_bulk": false,
+  "gas_ref_energies": {
+   "H": -3.48483361833793,
+   "O": -7.185616219980402,
+   "C": -7.232295219894714,
+   "N": -8.090792026653752
+  },
+  "gas_molecule_energies": {
+   "H2": -6.96966723667586,
+   "H2O": -14.155283456656262,
+   "CO": -14.417911439875116,
+   "N2": -16.181584053307503
+  },
+  "note": "Fig. 2 bimetallic (111) input"
+ },
+ "results": [
+  {
+   "cif_file": "NiCu111_O_fccNi2Cu.cif",
+   "adsorbate_formula": "O",
+   "e_adslab": -287.07910460108775,
+   "e_slab": -280.3326350786286,
+   "e_adsorbate_ref": -7.1856163093873695,
+   "e_ads": 0.4391467869282044,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 20,
+   "steps_slab": 10,
+   "n_atoms_total": 73,
+   "n_atoms_slab": 72,
+   "n_atoms_adsorbate": 1,
+   "error": null,
+   "system": "nicu111_O",
+   "material": "NiCu",
+   "adsorbate": "O",
+   "site_label": "fccNi2Cu",
+   "site": "fcc",
+   "below_atom": "Cu",
+   "height": 1.3,
+   "n_slab": 6,
+   "n_vac": 8,
+   "layer_spacing": 2.034582348624241,
+   "cell_abc": [
+    8.63200185356792,
+    8.632001853567921,
+    28.484152880739373
+   ],
+   "cell_angles": [
+    90.0,
+    90.0,
+    59.99999999999999
+   ],
+   "slab_composition": {
+    "Cu": 36,
+    "Ni": 36
+   },
+   "mp_id": null,
+   "lattice_note": "Ni a=3.524",
+   "start_site": "fccNi2Cu",
+   "relaxed_site_label": "fccNi2Cu",
+   "relaxed_nn_dist": 1.808586446766039,
+   "site_retained": true
+  },
+  {
+   "cif_file": "NiCu111_O_fccNiCu2.cif",
+   "adsorbate_formula": "O",
+   "e_adslab": -286.57288592928904,
+   "e_slab": -280.3286576755839,
+   "e_adsorbate_ref": -7.1856163093873695,
+   "e_ads": 0.9413880556822098,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 17,
+   "steps_slab": 8,
+   "n_atoms_total": 73,
+   "n_atoms_slab": 72,
+   "n_atoms_adsorbate": 1,
+   "error": null,
+   "system": "nicu111_O",
+   "material": "NiCu",
+   "adsorbate": "O",
+   "site_label": "fccNiCu2",
+   "site": "fcc",
+   "below_atom": "Ni",
+   "height": 1.3,
+   "n_slab": 6,
+   "n_vac": 8,
+   "layer_spacing": 2.034582348624241,
+   "cell_abc": [
+    8.63200185356792,
+    8.632001853567921,
+    28.484152880739373
+   ],
+   "cell_angles": [
+    90.0,
+    90.0,
+    59.99999999999999
+   ],
+   "slab_composition": {
+    "Cu": 36,
+    "Ni": 36
+   },
+   "mp_id": null,
+   "lattice_note": "Ni a=3.524",
+   "start_site": "fccNiCu2",
+   "relaxed_site_label": "fccNiCu2",
+   "relaxed_nn_dist": 1.7937767148527028,
+   "site_retained": true
+  }
+ ]
+}

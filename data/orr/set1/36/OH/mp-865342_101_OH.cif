@@ -1,0 +1,52 @@
+data_image0
+_chemical_formula_structural       Rh3Zn9Rh3Zn9OH
+_chemical_formula_sum              "Rh6 Zn18 O1 H1"
+_cell_length_a       9.792461304127967
+_cell_length_b       9.044642237343824
+_cell_length_c       33.7790817
+_cell_angle_alpha    65.48273907497118
+_cell_angle_beta     112.53685458951672
+_cell_angle_gamma    157.46314541048326
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Rh  Rh1       1.0  0.0  0.0  0.4010367943599873  1.0000  subsurface
+  Rh  Rh2       1.0  0.0  0.0  0.5121479054710985  1.0000  subsurface
+  Rh  Rh3       1.0  0.0  0.0  0.6232590165822095  1.0000  surface
+  Zn  Zn1       1.0  0.0  0.25  0.4288145721377651  1.0000  subsurface
+  Zn  Zn2       1.0  0.9999999999999999  0.7499999999999999  0.3732590165822095  1.0000  subsurface
+  Zn  Zn3       1.0  0.0  0.5  0.3454812388044317  1.0000  subsurface
+  Zn  Zn4       1.0  0.0  0.25  0.5399256832488761  1.0000  subsurface
+  Zn  Zn5       1.0  0.9999999999999999  0.7499999999999999  0.4843701276933206  1.0000  subsurface
+  Zn  Zn6       1.0  0.0  0.5  0.4565923499155428  1.0000  subsurface
+  Zn  Zn7       1.0  0.0  0.25  0.6510367943599873  1.0000  surface
+  Zn  Zn8       1.0  0.9999999999999999  0.7499999999999999  0.5954812388044316  1.0000  surface
+  Zn  Zn9       1.0  0.0  0.5  0.567703461026654  1.0000  subsurface
+  Rh  Rh4       1.0  0.5  0.0  0.4010367943599873  1.0000  subsurface
+  Rh  Rh5       1.0  0.5  0.0  0.5121479054710985  1.0000  subsurface
+  Rh  Rh6       1.0  0.5  0.0  0.6232590165822095  1.0000  surface
+  Zn  Zn10      1.0  0.5  0.25  0.428814572137765  1.0000  subsurface
+  Zn  Zn11      1.0  0.4999999999999999  0.7499999999999999  0.3732590165822095  1.0000  subsurface
+  Zn  Zn12      1.0  0.5  0.5  0.3454812388044317  1.0000  subsurface
+  Zn  Zn13      1.0  0.5  0.25  0.5399256832488761  1.0000  subsurface
+  Zn  Zn14      1.0  0.4999999999999999  0.7499999999999999  0.4843701276933207  1.0000  subsurface
+  Zn  Zn15      1.0  0.5  0.5  0.4565923499155428  1.0000  subsurface
+  Zn  Zn16      1.0  0.5  0.25  0.6510367943599873  1.0000  surface
+  Zn  Zn17      1.0  0.4999999999999999  0.7499999999999999  0.5954812388044317  1.0000  surface
+  Zn  Zn18      1.0  0.5  0.5  0.567703461026654  1.0000  subsurface
+  O   O1        1.0  0.24999999999999897  0.2343901700216688  0.7000989556387465  1.0000  adsorbate
+  H   H1        1.0  0.253315120944654  0.23720761695822326  0.6711723408798361  1.0000  adsorbate

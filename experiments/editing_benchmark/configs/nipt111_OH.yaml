@@ -1,0 +1,35 @@
+# Fig 2 grid cell NiPt(111)-OH: input NiPt111_OH_fccNi2Pt (UMA E0 0.540 eV), target [0.51], t0 0.6.
+# Run by experiments/submit_edits.sh benchmark_grid (seeds 777/778/779; it sets OUTPUT_BASE).
+
+relax:                            # input E0 (UMA) and n_slab/n_vac: <output_dir>/<output_group>/adsorption_energies.json
+  output_dir: data/benchmark/bimetal
+  output_group: nipt111_OH
+
+input:
+  cif_dir: data/benchmark/grid/nipt111_OH
+  ads_elements: [O, H]            # fallback only; CIF tag 2 marks the adsorbate
+  n_slab: 6
+  n_vac: 8
+
+sweep:
+  target_energies_by_adsorbate:
+    OH: [0.51]
+  guidance_scales: [10.0]         # element-channel CFG scale
+
+edit:
+  t0_numsteps_pairs: ["0.6:120"]
+  source_guidance_scale: 1.0
+  elem_source_contrast_w: 3.0
+  geom_guidance_scale: 1.0
+  mask_layers: "top:1/3"
+  mask_layers_mode: cluster
+  seed: 777
+  ads_retry_max: 3
+  num_edits: 100
+  batch_size: 100                 # particle guidance (pg_*) acts within a batch: keep = num_edits
+  pg_alpha: 30.0
+  pg_feature: presence
+  pg_sigma: 1.0
+
+energy_eval:
+  enabled: true

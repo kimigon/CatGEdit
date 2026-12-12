@@ -1,0 +1,11 @@
+{
+ "mp-31144_110_OH": {
+  "n_slab": 12,
+  "n_vac": 24,
+  "layers_mode": "strict",
+  "source_traj": "mp-31144_110_OH.traj",
+  "config_idx": 14,
+  "step3_adsorption_energy": -0.18740083214819947,
+  "n_atoms": 82
+ }
+}

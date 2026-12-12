@@ -1,0 +1,11 @@
+{
+ "mp-1183227_001_OH": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-1183227_001_OH.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 1.3888845401733647,
+  "n_atoms": 38
+ }
+}

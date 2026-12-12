@@ -1,0 +1,11 @@
+{
+ "mp-8700_001_O": {
+  "n_slab": 6,
+  "n_vac": 11,
+  "layers_mode": "strict",
+  "source_traj": "mp-8700_001_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 1.1018847546902322,
+  "n_atoms": 41
+ }
+}

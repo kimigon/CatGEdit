@@ -1,0 +1,47 @@
+data_image0
+_chemical_formula_structural       Au8Sc2Au8Sc2O
+_chemical_formula_sum              "Au16 Sc4 O1"
+_cell_length_a       10.359477922886127
+_cell_length_b       9.49977869499159
+_cell_length_c       37.99911477996636
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    156.49327521718948
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Au  Au1       1.0  0.5  0.9020133999999999  0.3876919449999999  1.0000  subsurface
+  Au  Au2       1.0  0.5  0.40201339999999997  0.512691945  1.0000  subsurface
+  Au  Au3       1.0  0.5  0.09798660000000009  0.4873080550000001  1.0000  subsurface
+  Au  Au4       1.0  0.4999999999999999  0.5979865999999999  0.612308055  1.0000  surface
+  Au  Au5       1.0  9.133591055954459e-18  0.30076777999999993  0.58699665  1.0000  surface
+  Au  Au6       1.0  9.133591055954459e-18  0.8007677799999999  0.46199664999999995  1.0000  subsurface
+  Au  Au7       1.0  0.0  0.6992322200000002  0.53800335  1.0000  subsurface
+  Au  Au8       1.0  3.9679151733537534e-19  0.1992322200000002  0.41300335  1.0000  subsurface
+  Sc  Sc1       1.0  0.0  0.5  0.4375  1.0000  subsurface
+  Sc  Sc2       1.0  0.0  0.0  0.5625  1.0000  surface
+  Au  Au9       1.0  0.0  0.9020133999999999  0.38769194499999987  1.0000  subsurface
+  Au  Au10      1.0  0.0  0.40201339999999997  0.512691945  1.0000  subsurface
+  Au  Au11      1.0  0.0  0.09798660000000009  0.4873080550000001  1.0000  subsurface
+  Au  Au12      1.0  0.9999999999999998  0.5979865999999999  0.612308055  1.0000  surface
+  Au  Au13      1.0  0.5  0.30076777999999993  0.58699665  1.0000  surface
+  Au  Au14      1.0  0.5  0.8007677799999999  0.46199664999999995  1.0000  subsurface
+  Au  Au15      1.0  0.5  0.6992322200000002  0.53800335  1.0000  subsurface
+  Au  Au16      1.0  0.5  0.1992322200000002  0.41300335  1.0000  subsurface
+  Sc  Sc3       1.0  0.5  0.5  0.4375  1.0000  subsurface
+  Sc  Sc4       1.0  0.5  0.0  0.5625  1.0000  surface
+  O   O1        1.0  0.999999999999999  0.44937719000000015  0.6539291205095441  1.0000  adsorbate

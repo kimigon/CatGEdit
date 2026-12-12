@@ -1,0 +1,77 @@
+{
+  "metadata": {
+    "model": "uma-s-1p1",
+    "task": "oc20",
+    "fmax": 0.05,
+    "max_steps": 500,
+    "gas_ref_energies": {
+      "H": -3.4848336679189984,
+      "O": -7.185616313185687,
+      "C": -7.23229555619676,
+      "N": -8.090792068384697
+    },
+    "gas_molecule_energies": {
+      "H2": -6.969667335837997,
+      "H2O": -14.155283649023684,
+      "CO": -14.417911869382447,
+      "N2": -16.181584136769395
+    },
+    "timestamp": "2026-11-20T12:12:59.331879"
+  },
+  "results": [
+    {
+      "cif_file": "mp-1052_111_O.cif",
+      "adsorbate_formula": "O",
+      "e_adslab": -182.36142237136846,
+      "e_slab": -176.64859422594247,
+      "e_adsorbate_ref": -7.185616313185687,
+      "e_ads": 1.472788167759699,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 52,
+      "steps_slab": 41,
+      "n_atoms_total": 73,
+      "n_atoms_slab": 72,
+      "n_atoms_adsorbate": 1,
+      "error": null,
+      "n_slab": 12,
+      "n_vac": 22
+    },
+    {
+      "cif_file": "mp-1186109_111_O.cif",
+      "adsorbate_formula": "O",
+      "e_adslab": -160.14980298041186,
+      "e_slab": -154.5360600314624,
+      "e_adsorbate_ref": -7.185616313185687,
+      "e_ads": 1.5718733642362217,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 89,
+      "steps_slab": 26,
+      "n_atoms_total": 65,
+      "n_atoms_slab": 64,
+      "n_atoms_adsorbate": 1,
+      "error": null,
+      "n_slab": 16,
+      "n_vac": 30
+    },
+    {
+      "cif_file": "mp-1363_110_O.cif",
+      "adsorbate_formula": "O",
+      "e_adslab": -51.393907733486074,
+      "e_slab": -45.34705519627898,
+      "e_adsorbate_ref": -7.185616313185687,
+      "e_ads": 1.1387637759785925,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 86,
+      "steps_slab": 25,
+      "n_atoms_total": 25,
+      "n_atoms_slab": 24,
+      "n_atoms_adsorbate": 1,
+      "error": null,
+      "n_slab": 8,
+      "n_vac": 17
+    }
+  ]
+}

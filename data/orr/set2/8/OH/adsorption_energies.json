@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "model": "uma-s-1p1",
+    "task": "oc20",
+    "fmax": 0.05,
+    "max_steps": 500,
+    "gas_ref_energies": {
+      "H": -3.4848336679189984,
+      "O": -7.185616313185687,
+      "C": -7.23229555619676,
+      "N": -8.090792068384697
+    },
+    "gas_molecule_energies": {
+      "H2": -6.969667335837997,
+      "H2O": -14.155283649023684,
+      "CO": -14.417911869382447,
+      "N2": -16.181584136769395
+    },
+    "timestamp": "2026-11-20T09:40:23.236542"
+  },
+  "results": [
+    {
+      "cif_file": "mp-571598_100_OH.cif",
+      "adsorbate_formula": "HO",
+      "e_adslab": -297.8472261082797,
+      "e_slab": -287.26497034037476,
+      "e_adsorbate_ref": -10.670449981104685,
+      "e_ads": 0.08819421319974552,
+      "converged_adslab": true,
+      "converged_slab": true,
+      "steps_adslab": 326,
+      "steps_slab": 59,
+      "n_atoms_total": 110,
+      "n_atoms_slab": 108,
+      "n_atoms_adsorbate": 2,
+      "error": null,
+      "n_slab": 6,
+      "n_vac": 9
+    }
+  ]
+}

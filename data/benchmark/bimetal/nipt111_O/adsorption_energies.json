@@ -1,0 +1,116 @@
+{
+ "metadata": {
+  "model": "uma-s-1p1",
+  "task": "oc20",
+  "fmax": 0.05,
+  "max_steps": 500,
+  "fix_bulk": false,
+  "gas_ref_energies": {
+   "H": -3.48483361833793,
+   "O": -7.185616219980402,
+   "C": -7.232295219894714,
+   "N": -8.090792026653752
+  },
+  "gas_molecule_energies": {
+   "H2": -6.96966723667586,
+   "H2O": -14.155283456656262,
+   "CO": -14.417911439875116,
+   "N2": -16.181584053307503
+  },
+  "note": "Fig. 2 bimetallic (111) input"
+ },
+ "results": [
+  {
+   "cif_file": "NiPt111_O_fccNi2Pt.cif",
+   "adsorbate_formula": "O",
+   "e_adslab": -373.8339238516952,
+   "e_slab": -367.38498548696805,
+   "e_adsorbate_ref": -7.1856163093873695,
+   "e_ads": 0.7366779446602143,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 19,
+   "steps_slab": 9,
+   "n_atoms_total": 73,
+   "n_atoms_slab": 72,
+   "n_atoms_adsorbate": 1,
+   "error": null,
+   "system": "nipt111_O",
+   "material": "NiPt",
+   "adsorbate": "O",
+   "site_label": "fccNi2Pt",
+   "site": "fcc",
+   "below_atom": "Pt",
+   "height": 1.3,
+   "n_slab": 6,
+   "n_vac": 8,
+   "layer_spacing": 2.1603357629220357,
+   "cell_abc": [
+    8.97733762536061,
+    9.286663065799694,
+    30.2447006809085
+   ],
+   "cell_angles": [
+    90.0,
+    90.0,
+    61.09585500571641
+   ],
+   "slab_composition": {
+    "Ni": 36,
+    "Pt": 36
+   },
+   "mp_id": "mp-aaaaabkj",
+   "lattice_note": "MP lattice as is",
+   "start_site": "fccNi2Pt",
+   "relaxed_site_label": "fccNi2Pt",
+   "relaxed_nn_dist": 1.851820232213414,
+   "site_retained": true
+  },
+  {
+   "cif_file": "NiPt111_O_fccNiPt2.cif",
+   "adsorbate_formula": "O",
+   "e_adslab": -373.39735082313075,
+   "e_slab": -367.38411287496854,
+   "e_adsorbate_ref": -7.1856163093873695,
+   "e_ads": 1.1723783612251557,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 18,
+   "steps_slab": 10,
+   "n_atoms_total": 73,
+   "n_atoms_slab": 72,
+   "n_atoms_adsorbate": 1,
+   "error": null,
+   "system": "nipt111_O",
+   "material": "NiPt",
+   "adsorbate": "O",
+   "site_label": "fccNiPt2",
+   "site": "fcc",
+   "below_atom": "Ni",
+   "height": 1.3,
+   "n_slab": 6,
+   "n_vac": 8,
+   "layer_spacing": 2.1603357629220357,
+   "cell_abc": [
+    8.97733762536061,
+    9.286663065799694,
+    30.2447006809085
+   ],
+   "cell_angles": [
+    90.0,
+    90.0,
+    61.09585500571641
+   ],
+   "slab_composition": {
+    "Ni": 36,
+    "Pt": 36
+   },
+   "mp_id": "mp-aaaaabkj",
+   "lattice_note": "MP lattice as is",
+   "start_site": "fccNiPt2",
+   "relaxed_site_label": "fccNiPt2",
+   "relaxed_nn_dist": 1.8465502547689268,
+   "site_retained": true
+  }
+ ]
+}

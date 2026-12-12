@@ -1,0 +1,11 @@
+{
+ "mp-1573_110_OH": {
+  "n_slab": 12,
+  "n_vac": 35,
+  "layers_mode": "strict",
+  "source_traj": "mp-1573_110_OH.traj",
+  "config_idx": 13,
+  "step3_adsorption_energy": -0.26652643035001233,
+  "n_atoms": 50
+ }
+}

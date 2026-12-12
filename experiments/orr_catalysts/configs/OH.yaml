@@ -1,0 +1,35 @@
+# Fig 4 ORR edit template: OH* -> 0.51 eV, then swap to O* (1.67 eV). experiments/orr_catalysts/make_shard_configs.py writes
+# runs/configs/orr_set<k>/<shard>/OH.yaml = this + elem_restrict / elem_bias_set (allowed substituents + host).
+# edit_chain.sh sets CIF_DIR, RELAX_OUTPUT_DIR and OUTPUT_BASE per shard and computes E_ads after the swap.
+
+relax:                            # input E0 (UMA) and n_slab/n_vac: <output_dir>/<output_group>/adsorption_energies.json
+  output_group: OH
+
+input:
+  ads_elements: [O, H]            # fallback only; CIF tag 2 marks the adsorbate
+
+sweep:
+  target_energies_by_adsorbate:
+    OH: [0.51]
+  guidance_scales: [10.0]         # element-channel CFG scale
+
+edit:
+  t0_numsteps_pairs: ["0.6:120"]
+  source_guidance_scale: 1.0
+  elem_source_contrast_w: 3.0
+  geom_guidance_scale: 1.0
+  mask_layers: "top:1/3"
+  mask_layers_mode: span
+  seed: 777
+  ads_retry_max: 3
+  num_edits: 100
+  batch_size: 100                 # particle guidance (pg_*) acts within a batch: keep = num_edits
+  pg_alpha: 30.0
+  pg_feature: presence
+  pg_sigma: 1.0
+
+output:
+  validate_num_workers: 2
+
+energy_eval:
+  enabled: false

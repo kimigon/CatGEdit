@@ -1,0 +1,44 @@
+data_image0
+_chemical_formula_structural       Na6Pt2Na6Pt2OH
+_chemical_formula_sum              "Na12 Pt4 O1 H1"
+_cell_length_a       10.446581488411711
+_cell_length_b       9.23144627315806
+_cell_length_c       36.92578509263224
+_cell_angle_alpha    116.02907035110712
+_cell_angle_beta     67.18336544168267
+_cell_angle_gamma    152.08964738307003
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Na  Na1       1.0  0.0  0.375  0.5991915549335616  1.0000  surface
+  Na  Na2       1.0  0.0  0.875  0.4741915549335616  1.0000  subsurface
+  Na  Na3       1.0  0.0  0.125  0.4116915549335616  1.0000  subsurface
+  Na  Na4       1.0  2.3059643946199982e-17  0.625  0.5366915549335616  1.0000  surface
+  Na  Na5       1.0  0.0  0.75  0.3804415549335616  1.0000  subsurface
+  Na  Na6       1.0  0.0  0.25  0.5054415549335616  1.0000  subsurface
+  Pt  Pt1       1.0  0.0  0.0  0.5679415549335616  1.0000  surface
+  Pt  Pt2       1.0  0.0  0.5  0.44294155493356163  1.0000  subsurface
+  Na  Na7       1.0  0.5  0.375  0.5991915549335616  1.0000  surface
+  Na  Na8       1.0  0.5  0.875  0.4741915549335616  1.0000  subsurface
+  Na  Na9       1.0  0.5  0.125  0.4116915549335615  1.0000  subsurface
+  Na  Na10      1.0  0.5  0.625  0.5366915549335616  1.0000  surface
+  Na  Na11      1.0  0.49999999999999994  0.75  0.3804415549335616  1.0000  subsurface
+  Na  Na12      1.0  0.5  0.25  0.5054415549335616  1.0000  subsurface
+  Pt  Pt3       1.0  0.5  0.0  0.5679415549335616  1.0000  surface
+  Pt  Pt4       1.0  0.5  0.5  0.4429415549335615  1.0000  subsurface
+  O   O1        1.0  0.9999999999999989  0.9547967139700959  0.6333830554263115  1.0000  adsorbate
+  H   H1        1.0  0.03958193418119382  0.9698681530326244  0.6052927471085398  1.0000  adsorbate

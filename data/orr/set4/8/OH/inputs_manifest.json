@@ -1,0 +1,20 @@
+{
+ "mp-443_011_OH": {
+  "n_slab": 8,
+  "n_vac": 16,
+  "layers_mode": "strict",
+  "source_traj": "mp-443_011_OH.traj",
+  "config_idx": 3,
+  "step3_adsorption_energy": -0.39291862320557414,
+  "n_atoms": 26
+ },
+ "mp-568920_111_OH": {
+  "n_slab": 12,
+  "n_vac": 26,
+  "layers_mode": "fallback",
+  "source_traj": "mp-568920_111_OH.traj",
+  "config_idx": 0,
+  "step3_adsorption_energy": 0.42085688164544877,
+  "n_atoms": 74
+ }
+}

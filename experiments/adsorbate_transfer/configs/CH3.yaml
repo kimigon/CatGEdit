@@ -1,0 +1,34 @@
+# Fig 3 CH3*: 30 OC20 val inputs (val_id 20 + val_ood_cat 10), target E0 -0.5 / +0.5 eV, 50 edits per input and seed.
+# Inputs, UMA E0 and per-input n_slab/n_vac: data/transfer/CH3/. Mask top:1/3 span (OC20 layers are irregular).
+# Run by experiments/submit_edits.sh transfer_CH3 (seeds 777/778/779; it sets OUTPUT_BASE).
+
+relax:                            # input E0 (UMA) and n_slab/n_vac: <output_dir>/<output_group>/adsorption_energies.json
+  output_dir: data/transfer
+  output_group: CH3
+
+input:
+  cif_dir: data/transfer/CH3
+  ads_elements: [C, H]            # fallback only; CIF tag 2 marks the adsorbate
+
+sweep:
+  target_energies_by_adsorbate:
+    CH3: ["rel:-0.5", "rel:+0.5"]
+  guidance_scales: [10.0]         # element-channel CFG scale
+
+edit:
+  t0_numsteps_pairs: ["0.6:120"]
+  source_guidance_scale: 1.0
+  elem_source_contrast_w: 3.0
+  geom_guidance_scale: 1.0
+  mask_layers: "top:1/3"
+  mask_layers_mode: span
+  seed: 777
+  ads_retry_max: 3
+  num_edits: 50
+  batch_size: 50                  # particle guidance (pg_*) acts within a batch: keep = num_edits
+  pg_alpha: 30.0
+  pg_feature: presence
+  pg_sigma: 1.0
+
+energy_eval:
+  enabled: true

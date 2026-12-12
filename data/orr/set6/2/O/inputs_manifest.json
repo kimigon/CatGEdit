@@ -1,0 +1,11 @@
+{
+ "mp-16770_001_O": {
+  "n_slab": 10,
+  "n_vac": 22,
+  "layers_mode": "strict",
+  "source_traj": "mp-16770_001_O.traj",
+  "config_idx": 2,
+  "step3_adsorption_energy": 0.031174252692736104,
+  "n_atoms": 37
+ }
+}

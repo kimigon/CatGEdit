@@ -1,0 +1,51 @@
+data_image0
+_chemical_formula_structural       Ru4Sn8Ru4Sn8O
+_chemical_formula_sum              "Ru8 Sn16 O1"
+_cell_length_a       10.8518988138482
+_cell_length_b       8.710575791432346
+_cell_length_c       34.842303165729376
+_cell_angle_alpha    84.01972813083489
+_cell_angle_beta     94.79712169708785
+_cell_angle_gamma    143.38655776171186
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Ru  Ru1       1.0  3.079992978773103e-17  0.875  0.40625  1.0000  subsurface
+  Ru  Ru2       1.0  0.0  0.375  0.53125  1.0000  subsurface
+  Ru  Ru3       1.0  1.0266643262577011e-17  0.625  0.46875  1.0000  subsurface
+  Ru  Ru4       1.0  1.1626715523867892e-17  0.12499999999999999  0.59375  1.0000  surface
+  Sn  Sn1       1.0  0.336968395  0.1684841975  0.457878950625  1.0000  subsurface
+  Sn  Sn2       1.0  0.336968395  0.6684841975  0.5828789506250001  1.0000  surface
+  Sn  Sn3       1.0  0.336968395  0.7554525925  0.479621049375  1.0000  subsurface
+  Sn  Sn4       1.0  0.336968395  0.25545259249999974  0.6046210493749998  1.0000  surface
+  Sn  Sn5       1.0  0.1630316050000001  0.24454740750000012  0.5203789506250001  1.0000  subsurface
+  Sn  Sn6       1.0  0.16303160500000005  0.7445474075  0.395378950625  1.0000  subsurface
+  Sn  Sn7       1.0  0.16303160500000005  0.8315158025  0.5421210493749999  1.0000  surface
+  Sn  Sn8       1.0  0.16303160500000008  0.33151580249999996  0.417121049375  1.0000  subsurface
+  Ru  Ru5       1.0  0.5  0.875  0.40625  1.0000  subsurface
+  Ru  Ru6       1.0  0.5  0.375  0.53125  1.0000  subsurface
+  Ru  Ru7       1.0  0.5  0.625  0.46875  1.0000  subsurface
+  Ru  Ru8       1.0  0.5000000000000001  0.12499999999999999  0.59375  1.0000  surface
+  Sn  Sn9       1.0  0.836968395  0.1684841975  0.457878950625  1.0000  subsurface
+  Sn  Sn10      1.0  0.836968395  0.6684841975  0.5828789506250001  1.0000  surface
+  Sn  Sn11      1.0  0.836968395  0.7554525925  0.479621049375  1.0000  subsurface
+  Sn  Sn12      1.0  0.836968395  0.25545259249999974  0.6046210493749998  1.0000  surface
+  Sn  Sn13      1.0  0.663031605  0.24454740750000012  0.5203789506250001  1.0000  subsurface
+  Sn  Sn14      1.0  0.663031605  0.7445474075  0.395378950625  1.0000  subsurface
+  Sn  Sn15      1.0  0.663031605  0.8315158025  0.5421210493749999  1.0000  surface
+  Sn  Sn16      1.0  0.663031605  0.33151580249999996  0.41712104937500005  1.0000  subsurface
+  O   O1        1.0  1.0858187429647604e-15  0.7210468790165667  0.6319745808946063  1.0000  adsorbate

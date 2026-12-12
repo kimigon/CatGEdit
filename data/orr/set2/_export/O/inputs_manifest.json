@@ -1,0 +1,434 @@
+{
+ "mp-1008488_100_O": {
+  "n_slab": 6,
+  "n_vac": 18,
+  "layers_mode": "strict",
+  "source_traj": "mp-1008488_100_O.traj",
+  "config_idx": 9,
+  "step3_adsorption_energy": 1.3122106961885436,
+  "n_atoms": 33
+ },
+ "mp-10596_111_O": {
+  "n_slab": 6,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-10596_111_O.traj",
+  "config_idx": 0,
+  "step3_adsorption_energy": 0.006608833253949342,
+  "n_atoms": 97
+ },
+ "mp-1103044_111_O": {
+  "n_slab": 6,
+  "n_vac": 18,
+  "layers_mode": "strict",
+  "source_traj": "mp-1103044_111_O.traj",
+  "config_idx": 27,
+  "step3_adsorption_energy": 0.6350337756869635,
+  "n_atoms": 49
+ },
+ "mp-1183137_111_O": {
+  "n_slab": 3,
+  "n_vac": 9,
+  "layers_mode": "strict",
+  "source_traj": "mp-1183137_111_O.traj",
+  "config_idx": 6,
+  "step3_adsorption_energy": 2.176962921171679,
+  "n_atoms": 49
+ },
+ "mp-1183214_100_O": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-1183214_100_O.traj",
+  "config_idx": 2,
+  "step3_adsorption_energy": 1.9303865336108714,
+  "n_atoms": 33
+ },
+ "mp-1183224_111_O": {
+  "n_slab": 16,
+  "n_vac": 32,
+  "layers_mode": "strict",
+  "source_traj": "mp-1183224_111_O.traj",
+  "config_idx": 16,
+  "step3_adsorption_energy": 2.0056413330071052,
+  "n_atoms": 65
+ },
+ "mp-1183967_111_O": {
+  "n_slab": 3,
+  "n_vac": 9,
+  "layers_mode": "strict",
+  "source_traj": "mp-1183967_111_O.traj",
+  "config_idx": 6,
+  "step3_adsorption_energy": 0.8331694200079482,
+  "n_atoms": 49
+ },
+ "mp-1184278_100_O": {
+  "n_slab": 8,
+  "n_vac": 21,
+  "layers_mode": "fallback",
+  "source_traj": "mp-1184278_100_O.traj",
+  "config_idx": 20,
+  "step3_adsorption_energy": 0.9267132937649194,
+  "n_atoms": 65
+ },
+ "mp-1186018_111_O": {
+  "n_slab": 12,
+  "n_vac": 24,
+  "layers_mode": "strict",
+  "source_traj": "mp-1186018_111_O.traj",
+  "config_idx": 3,
+  "step3_adsorption_energy": -0.029112688800324804,
+  "n_atoms": 49
+ },
+ "mp-1186033_100_O": {
+  "n_slab": 8,
+  "n_vac": 17,
+  "layers_mode": "fallback",
+  "source_traj": "mp-1186033_100_O.traj",
+  "config_idx": 10,
+  "step3_adsorption_energy": -0.2632514357183311,
+  "n_atoms": 65
+ },
+ "mp-1186115_001_O": {
+  "n_slab": 4,
+  "n_vac": 8,
+  "layers_mode": "strict",
+  "source_traj": "mp-1186115_001_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 1.45717072906956,
+  "n_atoms": 65
+ },
+ "mp-1186427_001_O": {
+  "n_slab": 4,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-1186427_001_O.traj",
+  "config_idx": 2,
+  "step3_adsorption_energy": 1.259391164131472,
+  "n_atoms": 37
+ },
+ "mp-1187969_100_O": {
+  "n_slab": 8,
+  "n_vac": 17,
+  "layers_mode": "fallback",
+  "source_traj": "mp-1187969_100_O.traj",
+  "config_idx": 4,
+  "step3_adsorption_energy": 0.21712953142485958,
+  "n_atoms": 65
+ },
+ "mp-1187974_101_O": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-1187974_101_O.traj",
+  "config_idx": 6,
+  "step3_adsorption_energy": 0.7298885714018439,
+  "n_atoms": 49
+ },
+ "mp-1199016_010_O": {
+  "n_slab": 12,
+  "n_vac": 24,
+  "layers_mode": "strict",
+  "source_traj": "mp-1199016_010_O.traj",
+  "config_idx": 29,
+  "step3_adsorption_energy": -0.2715785331996017,
+  "n_atoms": 97
+ },
+ "mp-1209_100_O": {
+  "n_slab": 8,
+  "n_vac": 17,
+  "layers_mode": "strict",
+  "source_traj": "mp-1209_100_O.traj",
+  "config_idx": 8,
+  "step3_adsorption_energy": 1.1003676813710257,
+  "n_atoms": 49
+ },
+ "mp-1215437_010_O": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-1215437_010_O.traj",
+  "config_idx": 6,
+  "step3_adsorption_energy": 0.7883805565420943,
+  "n_atoms": 49
+ },
+ "mp-1216290_001_O": {
+  "n_slab": 12,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-1216290_001_O.traj",
+  "config_idx": 3,
+  "step3_adsorption_energy": 1.5708816220727613,
+  "n_atoms": 109
+ },
+ "mp-1219006_001_O": {
+  "n_slab": 10,
+  "n_vac": 31,
+  "layers_mode": "strict",
+  "source_traj": "mp-1219006_001_O.traj",
+  "config_idx": 29,
+  "step3_adsorption_energy": 0.7511753129637668,
+  "n_atoms": 49
+ },
+ "mp-1219535_001_O": {
+  "n_slab": 12,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-1219535_001_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 0.6709775935663629,
+  "n_atoms": 109
+ },
+ "mp-1220678_001_O": {
+  "n_slab": 6,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-1220678_001_O.traj",
+  "config_idx": 4,
+  "step3_adsorption_energy": 1.5699965868752201,
+  "n_atoms": 37
+ },
+ "mp-1223860_001_O": {
+  "n_slab": 6,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-1223860_001_O.traj",
+  "config_idx": 2,
+  "step3_adsorption_energy": 0.8079102153745339,
+  "n_atoms": 55
+ },
+ "mp-1223977_001_O": {
+  "n_slab": 8,
+  "n_vac": 16,
+  "layers_mode": "strict",
+  "source_traj": "mp-1223977_001_O.traj",
+  "config_idx": 13,
+  "step3_adsorption_energy": 0.2645058055895788,
+  "n_atoms": 65
+ },
+ "mp-1226089_001_O": {
+  "n_slab": 12,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-1226089_001_O.traj",
+  "config_idx": 3,
+  "step3_adsorption_energy": 1.959948785116012,
+  "n_atoms": 109
+ },
+ "mp-1229092_001_O": {
+  "n_slab": 6,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-1229092_001_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 2.0721887507712893,
+  "n_atoms": 55
+ },
+ "mp-13270_011_O": {
+  "n_slab": 8,
+  "n_vac": 16,
+  "layers_mode": "fallback",
+  "source_traj": "mp-13270_011_O.traj",
+  "config_idx": 3,
+  "step3_adsorption_energy": -0.0972071151277234,
+  "n_atoms": 25
+ },
+ "mp-1328_111_O": {
+  "n_slab": 12,
+  "n_vac": 22,
+  "layers_mode": "fallback",
+  "source_traj": "mp-1328_111_O.traj",
+  "config_idx": 2,
+  "step3_adsorption_energy": -0.31368766486843924,
+  "n_atoms": 73
+ },
+ "mp-188_111_O": {
+  "n_slab": 6,
+  "n_vac": 9,
+  "layers_mode": "strict",
+  "source_traj": "mp-188_111_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 0.5810562342061303,
+  "n_atoms": 97
+ },
+ "mp-2123_001_O": {
+  "n_slab": 10,
+  "n_vac": 20,
+  "layers_mode": "strict",
+  "source_traj": "mp-2123_001_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 0.19881102277304308,
+  "n_atoms": 91
+ },
+ "mp-22075_111_O": {
+  "n_slab": 13,
+  "n_vac": 23,
+  "layers_mode": "strict",
+  "source_traj": "mp-22075_111_O.traj",
+  "config_idx": 4,
+  "step3_adsorption_energy": 0.08135294173359853,
+  "n_atoms": 121
+ },
+ "mp-22320_110_O": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-22320_110_O.traj",
+  "config_idx": 4,
+  "step3_adsorption_energy": 0.04255888521271345,
+  "n_atoms": 49
+ },
+ "mp-2677_111_O": {
+  "n_slab": 3,
+  "n_vac": 9,
+  "layers_mode": "strict",
+  "source_traj": "mp-2677_111_O.traj",
+  "config_idx": 5,
+  "step3_adsorption_energy": -0.06031663955332078,
+  "n_atoms": 49
+ },
+ "mp-30852_110_O": {
+  "n_slab": 6,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-30852_110_O.traj",
+  "config_idx": 3,
+  "step3_adsorption_energy": 1.369268850994672,
+  "n_atoms": 37
+ },
+ "mp-31485_010_O": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-31485_010_O.traj",
+  "config_idx": 44,
+  "step3_adsorption_energy": 0.6317616420033119,
+  "n_atoms": 145
+ },
+ "mp-481_111_O": {
+  "n_slab": 6,
+  "n_vac": 9,
+  "layers_mode": "strict",
+  "source_traj": "mp-481_111_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 0.21595187616901512,
+  "n_atoms": 97
+ },
+ "mp-522_101_O": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-522_101_O.traj",
+  "config_idx": 4,
+  "step3_adsorption_energy": 1.4413459847462207,
+  "n_atoms": 49
+ },
+ "mp-570197_001_O": {
+  "n_slab": 6,
+  "n_vac": 13,
+  "layers_mode": "fallback",
+  "source_traj": "mp-570197_001_O.traj",
+  "config_idx": 6,
+  "step3_adsorption_energy": 1.514118812084206,
+  "n_atoms": 55
+ },
+ "mp-570832_111_O": {
+  "n_slab": 6,
+  "n_vac": 18,
+  "layers_mode": "strict",
+  "source_traj": "mp-570832_111_O.traj",
+  "config_idx": 14,
+  "step3_adsorption_energy": 0.2801134650576671,
+  "n_atoms": 37
+ },
+ "mp-571262_111_O": {
+  "n_slab": 12,
+  "n_vac": 22,
+  "layers_mode": "fallback",
+  "source_traj": "mp-571262_111_O.traj",
+  "config_idx": 4,
+  "step3_adsorption_energy": -0.2518383602105132,
+  "n_atoms": 73
+ },
+ "mp-571598_100_O": {
+  "n_slab": 6,
+  "n_vac": 9,
+  "layers_mode": "strict",
+  "source_traj": "mp-571598_100_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 0.2855755709685468,
+  "n_atoms": 109
+ },
+ "mp-582681_001_O": {
+  "n_slab": 20,
+  "n_vac": 20,
+  "layers_mode": "strict",
+  "source_traj": "mp-582681_001_O.traj",
+  "config_idx": 17,
+  "step3_adsorption_energy": 1.585220545642187,
+  "n_atoms": 241
+ },
+ "mp-74_111_O": {
+  "n_slab": 6,
+  "n_vac": 12,
+  "layers_mode": "strict",
+  "source_traj": "mp-74_111_O.traj",
+  "config_idx": 1,
+  "step3_adsorption_energy": 0.5083877958933272,
+  "n_atoms": 55
+ },
+ "mp-865022_001_O": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-865022_001_O.traj",
+  "config_idx": 5,
+  "step3_adsorption_energy": -0.08532383576380198,
+  "n_atoms": 65
+ },
+ "mp-865357_111_O": {
+  "n_slab": 16,
+  "n_vac": 32,
+  "layers_mode": "strict",
+  "source_traj": "mp-865357_111_O.traj",
+  "config_idx": 30,
+  "step3_adsorption_energy": -0.27349833017517255,
+  "n_atoms": 65
+ },
+ "mp-865362_101_O": {
+  "n_slab": 12,
+  "n_vac": 24,
+  "layers_mode": "strict",
+  "source_traj": "mp-865362_101_O.traj",
+  "config_idx": 9,
+  "step3_adsorption_energy": 0.5563741961322535,
+  "n_atoms": 25
+ },
+ "mp-973983_001_O": {
+  "n_slab": 4,
+  "n_vac": 10,
+  "layers_mode": "strict",
+  "source_traj": "mp-973983_001_O.traj",
+  "config_idx": 4,
+  "step3_adsorption_energy": 0.6449070123530305,
+  "n_atoms": 65
+ },
+ "mp-974376_111_O": {
+  "n_slab": 16,
+  "n_vac": 32,
+  "layers_mode": "strict",
+  "source_traj": "mp-974376_111_O.traj",
+  "config_idx": 7,
+  "step3_adsorption_energy": 0.29309788112254864,
+  "n_atoms": 65
+ },
+ "mp-976971_101_O": {
+  "n_slab": 8,
+  "n_vac": 24,
+  "layers_mode": "strict",
+  "source_traj": "mp-976971_101_O.traj",
+  "config_idx": 9,
+  "step3_adsorption_energy": 0.7043352571043116,
+  "n_atoms": 17
+ }
+}

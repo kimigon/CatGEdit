@@ -1,0 +1,60 @@
+data_image0
+_chemical_formula_structural       Ag6Au2Ag6Au2Ag6Au2Ag6Au2OH
+_chemical_formula_sum              "Ag24 Au8 O1 H1"
+_cell_length_a       8.42951648
+_cell_length_b       8.36457008
+_cell_length_c       29.50330768
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    90.00000000000001
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+loop_
+  _atom_site_type_symbol
+  _atom_site_label
+  _atom_site_symmetry_multiplicity
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+  _atom_site_description
+  Ag  Ag1       1.0  0.25  0.75  0.4642857142857144  1.0000  subsurface
+  Ag  Ag2       1.0  2.9244741791117084e-33  0.75  0.39285714285714296  1.0000  subsurface
+  Ag  Ag3       1.0  0.25  0.0  0.39285714285714296  1.0000  subsurface
+  Ag  Ag4       1.0  0.0  0.25  0.39285714285714296  1.0000  subsurface
+  Ag  Ag5       1.0  0.25  0.25  0.4642857142857144  1.0000  subsurface
+  Ag  Ag6       1.0  0.0  0.5  0.4642857142857144  1.0000  subsurface
+  Au  Au1       1.0  0.0  0.0  0.46428571428571436  1.0000  subsurface
+  Au  Au2       1.0  0.25  0.5  0.39285714285714296  1.0000  subsurface
+  Ag  Ag7       1.0  0.25  0.75  0.6071428571428573  1.0000  surface
+  Ag  Ag8       1.0  2.9244741791117084e-33  0.75  0.5357142857142859  1.0000  subsurface
+  Ag  Ag9       1.0  0.25  0.0  0.5357142857142858  1.0000  subsurface
+  Ag  Ag10      1.0  0.0  0.25  0.5357142857142858  1.0000  subsurface
+  Ag  Ag11      1.0  0.25  0.25  0.6071428571428573  1.0000  surface
+  Ag  Ag12      1.0  0.0  0.5  0.6071428571428573  1.0000  surface
+  Au  Au3       1.0  0.0  0.0  0.6071428571428573  1.0000  surface
+  Au  Au4       1.0  0.25  0.5  0.5357142857142859  1.0000  subsurface
+  Ag  Ag13      1.0  0.7499999999999999  0.75  0.4642857142857144  1.0000  subsurface
+  Ag  Ag14      1.0  0.5  0.75  0.39285714285714296  1.0000  subsurface
+  Ag  Ag15      1.0  0.75  0.0  0.39285714285714296  1.0000  subsurface
+  Ag  Ag16      1.0  0.5  0.25  0.39285714285714296  1.0000  subsurface
+  Ag  Ag17      1.0  0.75  0.25  0.4642857142857144  1.0000  subsurface
+  Ag  Ag18      1.0  0.5  0.5  0.4642857142857144  1.0000  subsurface
+  Au  Au5       1.0  0.5  0.0  0.46428571428571436  1.0000  subsurface
+  Au  Au6       1.0  0.7499999999999999  0.5  0.39285714285714296  1.0000  subsurface
+  Ag  Ag19      1.0  0.7499999999999999  0.75  0.6071428571428573  1.0000  surface
+  Ag  Ag20      1.0  0.5  0.75  0.5357142857142859  1.0000  subsurface
+  Ag  Ag21      1.0  0.75  0.0  0.5357142857142858  1.0000  subsurface
+  Ag  Ag22      1.0  0.5  0.25  0.5357142857142858  1.0000  subsurface
+  Ag  Ag23      1.0  0.75  0.25  0.6071428571428573  1.0000  surface
+  Ag  Ag24      1.0  0.5  0.5  0.6071428571428573  1.0000  surface
+  Au  Au7       1.0  0.5  0.0  0.6071428571428573  1.0000  surface
+  Au  Au8       1.0  0.7499999999999999  0.5  0.5357142857142859  1.0000  subsurface
+  O   O1        1.0  0.0  0.5  0.7019592740529426  1.0000  adsorbate
+  H   H1        1.0  0.9775727646463076  0.5156596446098706  0.6697028069753537  1.0000  adsorbate

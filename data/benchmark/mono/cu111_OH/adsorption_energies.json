@@ -1,0 +1,46 @@
+{
+ "metadata": {
+  "model": "uma-s-1p1",
+  "task": "oc20",
+  "fmax": 0.05,
+  "max_steps": 500,
+  "fix_bulk": false,
+  "gas_ref_energies": {
+   "H": -3.48483361833793,
+   "O": -7.185616458398981,
+   "C": -7.232294981476135,
+   "N": -8.090792026653752
+  },
+  "gas_molecule_energies": {
+   "H2": -6.96966723667586,
+   "H2O": -14.155283695074841,
+   "CO": -14.417911439875116,
+   "N2": -16.181584053307503
+  },
+  "timestamp": "2026-10-21T01:51:59.081146",
+  "note": "single-metal (111) input: copy of the UMA all-site scan"
+ },
+ "results": [
+  {
+   "cif_file": "Cu111_OH_fcc.cif",
+   "adsorbate_formula": "HO",
+   "e_adslab": -179.18172477237684,
+   "e_slab": -168.83467720473323,
+   "e_adsorbate_ref": -10.67045007673691,
+   "e_ads": 0.32340250909329704,
+   "converged_adslab": true,
+   "converged_slab": true,
+   "steps_adslab": 21,
+   "steps_slab": 7,
+   "n_atoms_total": 56,
+   "n_atoms_slab": 54,
+   "n_atoms_adsorbate": 2,
+   "error": null,
+   "site": "fcc",
+   "relaxed_site": "fccCu3",
+   "n_slab": 6,
+   "n_vac": 8,
+   "source": "uma111_grid/all_sites/relaxed_structures/adslab/Cu111_OH_fcc_adslab.cif"
+  }
+ ]
+}

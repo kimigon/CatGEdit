@@ -1,0 +1,11 @@
+{
+ "mp-30856_111_O": {
+  "n_slab": 6,
+  "n_vac": 9,
+  "layers_mode": "strict",
+  "source_traj": "mp-30856_111_O.traj",
+  "config_idx": 8,
+  "step3_adsorption_energy": 1.291044257518081,
+  "n_atoms": 97
+ }
+}

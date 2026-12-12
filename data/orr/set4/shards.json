@@ -1,0 +1,226 @@
+{
+ "1": {
+  "system": "Ag-Al",
+  "surfaces": [
+   "mp-1228947_001"
+  ]
+ },
+ "2": {
+  "system": "Ag-Au",
+  "surfaces": [
+   "mp-1183205_001"
+  ]
+ },
+ "3": {
+  "system": "Ag-In",
+  "surfaces": [
+   "mp-30343_111"
+  ]
+ },
+ "4": {
+  "system": "Ag-Na",
+  "surfaces": [
+   "mp-1186100_111"
+  ]
+ },
+ "5": {
+  "system": "Ag-Sn",
+  "surfaces": [
+   "mp-611_100"
+  ]
+ },
+ "6": {
+  "system": "Ag-Zn",
+  "surfaces": [
+   "mp-1187946_001",
+   "mp-1215724_001",
+   "mp-1912_110"
+  ]
+ },
+ "7": {
+  "system": "Au",
+  "surfaces": [
+   "mp-1008634_001"
+  ]
+ },
+ "8": {
+  "system": "Au-Ca",
+  "surfaces": [
+   "mp-443_011",
+   "mp-568920_111"
+  ]
+ },
+ "9": {
+  "system": "Au-In",
+  "surfaces": [
+   "mp-1206431_110"
+  ]
+ },
+ "10": {
+  "system": "Au-Mn",
+  "surfaces": [
+   "mp-1186010_100"
+  ]
+ },
+ "11": {
+  "system": "Au-Na",
+  "surfaces": [
+   "mp-1052_111",
+   "mp-1186109_111",
+   "mp-1363_110"
+  ]
+ },
+ "12": {
+  "system": "Au-Pd",
+  "surfaces": [
+   "mp-1186447_001"
+  ]
+ },
+ "13": {
+  "system": "Au-Rb",
+  "surfaces": [
+   "mp-11814_001"
+  ]
+ },
+ "14": {
+  "system": "Au-Sc",
+  "surfaces": [
+   "mp-1018148_110",
+   "mp-1068446_110"
+  ]
+ },
+ "15": {
+  "system": "Au-Sn",
+  "surfaces": [
+   "mp-980109_001"
+  ]
+ },
+ "16": {
+  "system": "Bi-Pd",
+  "surfaces": [
+   "mp-23206_010",
+   "mp-30463_001",
+   "mp-568746_100",
+   "mp-569727_001"
+  ]
+ },
+ "17": {
+  "system": "Ca-Pd",
+  "surfaces": [
+   "mp-11826_111"
+  ]
+ },
+ "18": {
+  "system": "Co-Pt",
+  "surfaces": [
+   "mp-922_111"
+  ]
+ },
+ "19": {
+  "system": "Cu-Pd",
+  "surfaces": [
+   "mp-1018029_110",
+   "mp-672265_100"
+  ]
+ },
+ "20": {
+  "system": "Ga-Pd",
+  "surfaces": [
+   "mp-1078526_100",
+   "mp-1184209_111"
+  ]
+ },
+ "21": {
+  "system": "Hf-Pt",
+  "surfaces": [
+   "mp-1224475_001"
+  ]
+ },
+ "22": {
+  "system": "Ir-Ru",
+  "surfaces": [
+   "mp-974421_001"
+  ]
+ },
+ "23": {
+  "system": "Ir-Sn",
+  "surfaces": [
+   "mp-20033_100"
+  ]
+ },
+ "24": {
+  "system": "Mo-Rh",
+  "surfaces": [
+   "mp-1221484_001"
+  ]
+ },
+ "25": {
+  "system": "Ni-Pd",
+  "surfaces": [
+   "mp-1220057_001"
+  ]
+ },
+ "26": {
+  "system": "Pd-Sn",
+  "surfaces": [
+   "mp-2128_010"
+  ]
+ },
+ "27": {
+  "system": "Pd-Sr",
+  "surfaces": [
+   "mp-1260_111"
+  ]
+ },
+ "28": {
+  "system": "Pd-Zn",
+  "surfaces": [
+   "mp-1187913_111"
+  ]
+ },
+ "29": {
+  "system": "Pt",
+  "surfaces": [
+   "mp-126_111"
+  ]
+ },
+ "30": {
+  "system": "Pt-Rh",
+  "surfaces": [
+   "mp-1219734_001"
+  ]
+ },
+ "31": {
+  "system": "Pt-Ru",
+  "surfaces": [
+   "mp-1120769_101"
+  ]
+ },
+ "32": {
+  "system": "Pt-Zr",
+  "surfaces": [
+   "mp-1188129_001",
+   "mp-30858_111"
+  ]
+ },
+ "33": {
+  "system": "Rh-Ru",
+  "surfaces": [
+   "mp-1219503_001",
+   "mp-974335_111"
+  ]
+ },
+ "34": {
+  "system": "Rh-Zn",
+  "surfaces": [
+   "mp-6938_110",
+   "mp-980200_100"
+  ]
+ },
+ "35": {
+  "system": "Ru-Zn",
+  "surfaces": [
+   "mp-1380_001"
+  ]
+ }
+}
